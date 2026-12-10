@@ -1,0 +1,58 @@
+name: Navigation lab - ETA reference model
+on:
+  workflow_dispatch:
+    inputs:
+      run_external:
+        description: 'Run id with nav-osrm, nav-valhalla, nav-graphhopper'
+        default: '48659688163'
+      run_drivemate:
+        description: 'Run id with nav-drivemate'
+        default: '48661754644'
+      run_emulator:
+        description: 'Run id with nav-emulator (skipped silently if missing)'
+        default: '48661761321'
+      pair_set:
+        description: 'Pair set to evaluate'
+        default: 'pack'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install osmium and fetch the Greater Manchester extract
+        run: |
+          set -e
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          curl -fsSL --retry-all-errors --retry 8 --retry-delay 20 --retry-connrefused \
+            -o gm.osm.pbf https://download.geofabrik.de/europe/united-kingdom/england/greater-manchester-latest.osm.pbf
+          ls -l gm.osm.pbf
+      - name: Download engine results
+        run: |
+          mkdir -p artifacts
+          get() { # run id, artifact name
+            [ -n "$1" ] || return 0
+            gh run download "$1" -R "$GITHUB_REPOSITORY" -n "$2" -D "artifacts/$2" || echo "skipped $2 from run $1"
+          }
+          for n in nav-osrm nav-valhalla nav-graphhopper; do get "${{ inputs.run_external || '48659688163' }}" "$n"; done
+          get "${{ inputs.run_drivemate || '48661754644' }}" nav-drivemate
+          get "${{ inputs.run_emulator || '48661761321' }}" nav-emulator
+          find artifacts -name '*.json' | sort
+      - name: Compute the reference
+        run: |
+          python3 -B -m unittest discover -s lab/navigation -p 'test_eta_reference.py'
+          python3 -B lab/navigation/eta_reference.py --pbf gm.osm.pbf --engines-dir artifacts \
+            --set "${{ inputs.pair_set || 'pack' }}" --out-dir out | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nav-eta-reference
+          path: |
+            out/eta_reference.json
+            out/eta_reference_summary.md
+            out/eta_reference_detail.json
+          retention-days: 30
