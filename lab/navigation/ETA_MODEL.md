@@ -76,3 +76,9 @@ pieces are driven at 30 mph. Routes with under 90% of their length matched are r
 - No traffic, no speed bumps/cameras, no gradient, no junction priority beyond the tagged nodes, no one-way or
   turn restrictions (the geometry already encodes legal path).
 - Delay constants are engineering judgement, unvalidated against real drives.
+
+## First result (CI run 48663846491, set `pack`, 596 routes, 100% matched)
+Median engine/reference ratio: OSRM 0.79, GraphHopper 0.62, Valhalla 0.60, DriveMate 0.57. The reference averages
+28-31 km/h on these routes against 39-52 km/h for the engines, so v1 is probably too slow for free-flow urban
+driving (about 28% of its time is signal/crossing delay: roughly 8 signals and 9 signalled crossings per route).
+Use the ratios to compare engines with each other; tune `MODEL` before trusting the absolute level.

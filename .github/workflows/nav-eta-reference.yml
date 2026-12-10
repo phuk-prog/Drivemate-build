@@ -1,8 +1,5 @@
 name: Navigation lab - ETA reference model
 on:
-  push:   # TEMPORARY: lets the branch run before the workflow exists on main; removed before merge
-    branches: [agent/eta]
-    paths: ['.github/workflows/nav-eta-reference.yml']
   workflow_dispatch:
     inputs:
       run_external:
@@ -59,5 +56,3 @@ jobs:
             out/eta_reference_summary.md
             out/eta_reference_detail.json
           retention-days: 30
-# rerun
-# rerun2
