@@ -1,5 +1,8 @@
 name: Navigation lab - ETA reference model
 on:
+  push:   # TEMPORARY: lets the branch run before the workflow exists on main; removed before merge
+    branches: [agent/eta]
+    paths: ['.github/workflows/nav-eta-reference.yml']
   workflow_dispatch:
     inputs:
       run_external:
@@ -39,15 +42,15 @@ jobs:
             [ -n "$1" ] || return 0
             gh run download "$1" -R "$GITHUB_REPOSITORY" -n "$2" -D "artifacts/$2" || echo "skipped $2 from run $1"
           }
-          for n in nav-osrm nav-valhalla nav-graphhopper; do get "${{ inputs.run_external }}" "$n"; done
-          get "${{ inputs.run_drivemate }}" nav-drivemate
-          get "${{ inputs.run_emulator }}" nav-emulator
+          for n in nav-osrm nav-valhalla nav-graphhopper; do get "${{ inputs.run_external || '48659688163' }}" "$n"; done
+          get "${{ inputs.run_drivemate || '48661754644' }}" nav-drivemate
+          get "${{ inputs.run_emulator || '48661761321' }}" nav-emulator
           find artifacts -name '*.json' | sort
       - name: Compute the reference
         run: |
           python3 -B -m unittest discover -s lab/navigation -p 'test_eta_reference.py'
           python3 -B lab/navigation/eta_reference.py --pbf gm.osm.pbf --engines-dir artifacts \
-            --set "${{ inputs.pair_set }}" --out-dir out | tee -a "$GITHUB_STEP_SUMMARY"
+            --set "${{ inputs.pair_set || 'pack' }}" --out-dir out | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nav-eta-reference
