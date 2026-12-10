@@ -37,7 +37,8 @@ class Osrm:
 
     def version(self):
         try:
-            return _get(f'{self.base}/nearest/v1/driving/-2.15,53.4').get('code', '')
+            _get(f'{self.base}/nearest/v1/driving/-2.15,53.4')
+            return 'osrm-backend ghcr.io latest'
         except Exception:
             return ''
 

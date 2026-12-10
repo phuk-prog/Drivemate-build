@@ -1,9 +1,6 @@
 name: Navigation lab - wrong-turn recovery
 on:
   workflow_dispatch:
-  push:
-    branches: [agent/reroute]
-    paths: ['.github/workflows/nav-reroute.yml']
 permissions:
   contents: read
 jobs:

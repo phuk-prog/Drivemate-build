@@ -72,6 +72,80 @@ public class NavLabRunnerTest {
         System.out.println("drivemate: " + ok + "/" + rows.length() + " routes");
     }
 
+    /**
+     * Wrong-turn recovery: for every fault of lab/navigation/faults.json route from the fault position (with the
+     * driver's heading as travelBearing) to the destination, and from the fault's junction (no heading) as the
+     * baseline. Same row shape as run_reroute.py; detour_pct = 100 * (new_duration_s / base_duration_s - 1).
+     * Skipped unless NAVLAB_FAULTS, NAVLAB_PACK and NAVLAB_OUT are set; writes reroute_drivemate.json next to
+     * the NAVLAB_OUT file.
+     */
+    @Test
+    public void rerouteFromFaults() throws Exception {
+        String faultsPath = System.getenv("NAVLAB_FAULTS");
+        String packPath = System.getenv("NAVLAB_PACK");
+        String outPath = System.getenv("NAVLAB_OUT");
+        assumeTrue(faultsPath != null && !faultsPath.isEmpty() && packPath != null && outPath != null);
+        File dir = new File(packPath);
+        byte[] raw = DmTileEngine.read(new FileInputStream(new File(dir, "manifest.json")), 2_000_000);
+        String hash = new String(DmTileEngine.read(new FileInputStream(new File(dir, "manifest.sha256")), 128),
+                StandardCharsets.UTF_8).trim();
+        DmTileEngine engine = new DmTileEngine(raw, hash, name -> new FileInputStream(new File(dir, name + ".bin")));
+        engine.retainJourney(engine.keys());
+        JSONArray faults = new JSONArray(new String(Files.readAllBytes(Paths.get(faultsPath)), StandardCharsets.UTF_8));
+        if (faults.length() > 0) { // warm-up, not recorded
+            JSONObject f = faults.getJSONObject(0);
+            try {
+                engine.route(point(f.getJSONArray("position")), point(f.getJSONArray("dest")), null,
+                        f.getDouble("heading"), null);
+            } catch (Exception ignored) { }
+        }
+        JSONArray rows = new JSONArray();
+        int ok = 0;
+        for (int i = 0; i < faults.length(); i++) {
+            JSONObject f = faults.getJSONObject(i);
+            GeoMath.Point dest = point(f.getJSONArray("dest"));
+            JSONObject row = new JSONObject().put("id", f.getString("id")).put("pair", f.getString("pair"));
+            try {
+                DmTileEngine.Route base = engine.route(point(f.getJSONArray("junction")), dest);
+                row.put("base_distance_m", Math.round(base.metres * 10) / 10.0)
+                        .put("base_duration_s", Math.round(base.seconds * 10) / 10.0);
+            } catch (Exception e) {
+                row.put("base_error", describe(e));
+            }
+            long t = System.nanoTime();
+            try {
+                DmTileEngine.Route r = engine.route(point(f.getJSONArray("position")), dest, null,
+                        f.getDouble("heading"), null);
+                double ms = (System.nanoTime() - t) / 1e6;
+                row.put("ok", true).put("error", "").put("ms", Math.round(ms * 100) / 100.0)
+                        .put("new_distance_m", Math.round(r.metres * 10) / 10.0)
+                        .put("new_duration_s", Math.round(r.seconds * 10) / 10.0);
+                ok++;
+            } catch (Exception e) {
+                double ms = (System.nanoTime() - t) / 1e6;
+                row.put("ok", false).put("error", describe(e)).put("ms", Math.round(ms * 100) / 100.0);
+            }
+            row.put("detour_pct", detourPct(row)).put("heading_used", true);
+            rows.put(row);
+        }
+        JSONObject out = new JSONObject().put("engine", "drivemate").put("version", "app 2.3.26 offline engine")
+                .put("faults", rows.length()).put("ok", ok).put("rows", rows);
+        File outDir = new File(outPath).getAbsoluteFile().getParentFile();
+        Files.write(new File(outDir, "reroute_drivemate.json").toPath(), out.toString().getBytes(StandardCharsets.UTF_8));
+        System.out.println("drivemate reroute: " + ok + "/" + rows.length() + " routes");
+    }
+
+    private static Object detourPct(JSONObject row) {
+        double base = row.optDouble("base_duration_s", Double.NaN), now = row.optDouble("new_duration_s", Double.NaN);
+        if (!(base > 0) || Double.isNaN(now)) return JSONObject.NULL;
+        return Math.round(100.0 * (now / base - 1.0) * 100) / 100.0;
+    }
+
+    private static String describe(Exception e) {
+        String msg = e.getClass().getSimpleName() + ": " + String.valueOf(e.getMessage());
+        return msg.length() > 120 ? msg.substring(0, 120) : msg;
+    }
+
     private static GeoMath.Point point(JSONArray latLon) throws Exception {
         return new GeoMath.Point(latLon.getDouble(0), latLon.getDouble(1));
     }
