@@ -1,0 +1,2102 @@
+[
+{
+"id": "fault-000",
+"pair": "pack-long-00",
+"position": [
+53.385829,
+-2.155311
+],
+"heading": 262,
+"along_m": 3399,
+"kind": "wrong_turn",
+"junction": [
+53.386009,
+-2.153157
+],
+"dest": [
+53.372488,
+-2.146031
+],
+"wrong_m": 144,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-001",
+"pair": "pack-long-01",
+"position": [
+53.415232,
+-2.149789
+],
+"heading": 236,
+"along_m": 542,
+"kind": "wrong_turn",
+"junction": [
+53.415685,
+-2.148671
+],
+"dest": [
+53.398759,
+-2.227247
+],
+"wrong_m": 90,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-002",
+"pair": "pack-long-04",
+"position": [
+53.410918,
+-2.210601
+],
+"heading": 103,
+"along_m": 2747,
+"kind": "wrong_turn",
+"junction": [
+53.411691,
+-2.212383
+],
+"dest": [
+53.365868,
+-2.209168
+],
+"wrong_m": 181,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-003",
+"pair": "pack-long-06",
+"position": [
+53.403364,
+-2.161504
+],
+"heading": 42,
+"along_m": 7669,
+"kind": "wrong_turn",
+"junction": [
+53.40288,
+-2.162487
+],
+"dest": [
+53.397284,
+-2.164065
+],
+"wrong_m": 89,
+"wrong_highway": "secondary"
+},
+{
+"id": "fault-004",
+"pair": "pack-long-07",
+"position": [
+53.411555,
+-2.190028
+],
+"heading": 170,
+"along_m": 3492,
+"kind": "wrong_turn",
+"junction": [
+53.412544,
+-2.189949
+],
+"dest": [
+53.415439,
+-2.229465
+],
+"wrong_m": 117,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-005",
+"pair": "pack-long-08",
+"position": [
+53.415066,
+-2.150314
+],
+"heading": 236,
+"along_m": 1924,
+"kind": "wrong_turn",
+"junction": [
+53.415685,
+-2.148671
+],
+"dest": [
+53.39977,
+-2.226329
+],
+"wrong_m": 130,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-006",
+"pair": "pack-long-09",
+"position": [
+53.399312,
+-2.153005
+],
+"heading": 348,
+"along_m": 3663,
+"kind": "wrong_turn",
+"junction": [
+53.398447,
+-2.152835
+],
+"dest": [
+53.41127,
+-2.157294
+],
+"wrong_m": 98,
+"wrong_highway": "tertiary"
+},
+{
+"id": "fault-007",
+"pair": "pack-long-11",
+"position": [
+53.411814,
+-2.22632
+],
+"heading": 352,
+"along_m": 927,
+"kind": "wrong_turn",
+"junction": [
+53.41039,
+-2.22602
+],
+"dest": [
+53.402462,
+-2.146917
+],
+"wrong_m": 160,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-008",
+"pair": "pack-long-12",
+"position": [
+53.407606,
+-2.174479
+],
+"heading": 227,
+"along_m": 1748,
+"kind": "wrong_turn",
+"junction": [
+53.40861,
+-2.173602
+],
+"dest": [
+53.39417,
+-2.24031
+],
+"wrong_m": 129,
+"wrong_highway": "unclassified"
+},
+{
+"id": "fault-009",
+"pair": "pack-long-13",
+"position": [
+53.413916,
+-2.201438
+],
+"heading": 347,
+"along_m": 2792,
+"kind": "wrong_turn",
+"junction": [
+53.412971,
+-2.201079
+],
+"dest": [
+53.406029,
+-2.160485
+],
+"wrong_m": 108,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-010",
+"pair": "pack-long-14",
+"position": [
+53.386478,
+-2.20746
+],
+"heading": 8,
+"along_m": 3118,
+"kind": "wrong_turn",
+"junction": [
+53.385062,
+-2.207473
+],
+"dest": [
+53.38047,
+-2.170231
+],
+"wrong_m": 163,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-011",
+"pair": "pack-long-15",
+"position": [
+53.410268,
+-2.175957
+],
+"heading": 18,
+"along_m": 2273,
+"kind": "wrong_turn",
+"junction": [
+53.409722,
+-2.177224
+],
+"dest": [
+53.422413,
+-2.217456
+],
+"wrong_m": 127,
+"wrong_highway": "unclassified"
+},
+{
+"id": "fault-012",
+"pair": "pack-long-17",
+"position": [
+53.368815,
+-2.234924
+],
+"heading": 139,
+"along_m": 924,
+"kind": "wrong_turn",
+"junction": [
+53.370116,
+-2.235642
+],
+"dest": [
+53.41348,
+-2.22214
+],
+"wrong_m": 157,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-013",
+"pair": "pack-long-18",
+"position": [
+53.376732,
+-2.158517
+],
+"heading": 97,
+"along_m": 4277,
+"kind": "wrong_turn",
+"junction": [
+53.376938,
+-2.161622
+],
+"dest": [
+53.372772,
+-2.171197
+],
+"wrong_m": 207,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-014",
+"pair": "pack-long-19",
+"position": [
+53.402703,
+-2.159854
+],
+"heading": 48,
+"along_m": 875,
+"kind": "wrong_turn",
+"junction": [
+53.401933,
+-2.161222
+],
+"dest": [
+53.39912,
+-2.215147
+],
+"wrong_m": 125,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-015",
+"pair": "pack-long-20",
+"position": [
+53.400267,
+-2.183748
+],
+"heading": 22,
+"along_m": 1005,
+"kind": "wrong_turn",
+"junction": [
+53.399007,
+-2.184592
+],
+"dest": [
+53.367407,
+-2.213056
+],
+"wrong_m": 151,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-016",
+"pair": "pack-long-22",
+"position": [
+53.379024,
+-2.216319
+],
+"heading": 141,
+"along_m": 4660,
+"kind": "wrong_turn",
+"junction": [
+53.380067,
+-2.217566
+],
+"dest": [
+53.367952,
+-2.191992
+],
+"wrong_m": 144,
+"wrong_highway": "trunk_link"
+},
+{
+"id": "fault-017",
+"pair": "pack-long-24",
+"position": [
+53.372092,
+-2.206022
+],
+"heading": 131,
+"along_m": 6786,
+"kind": "wrong_turn",
+"junction": [
+53.372471,
+-2.207714
+],
+"dest": [
+53.369417,
+-2.206147
+],
+"wrong_m": 127,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-018",
+"pair": "pack-long-25",
+"position": [
+53.411035,
+-2.177911
+],
+"heading": 360,
+"along_m": 4848,
+"kind": "wrong_turn",
+"junction": [
+53.409771,
+-2.177908
+],
+"dest": [
+53.42176,
+-2.19804
+],
+"wrong_m": 141,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-019",
+"pair": "pack-long-27",
+"position": [
+53.409583,
+-2.219926
+],
+"heading": 200,
+"along_m": 5537,
+"kind": "wrong_turn",
+"junction": [
+53.410897,
+-2.219177
+],
+"dest": [
+53.412708,
+-2.225498
+],
+"wrong_m": 154,
+"wrong_highway": "trunk"
+},
+{
+"id": "fault-020",
+"pair": "pack-long-29",
+"position": [
+53.406367,
+-2.145477
+],
+"heading": 156,
+"along_m": 1234,
+"kind": "wrong_turn",
+"junction": [
+53.407637,
+-2.145891
+],
+"dest": [
+53.421002,
+-2.233445
+],
+"wrong_m": 151,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-021",
+"pair": "pack-long-30",
+"position": [
+53.40453,
+-2.157363
+],
+"heading": 154,
+"along_m": 8065,
+"kind": "wrong_turn",
+"junction": [
+53.405633,
+-2.158184
+],
+"dest": [
+53.406275,
+-2.154082
+],
+"wrong_m": 134,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-022",
+"pair": "pack-long-31",
+"position": [
+53.382643,
+-2.18444
+],
+"heading": 281,
+"along_m": 3681,
+"kind": "wrong_turn",
+"junction": [
+53.382286,
+-2.182111
+],
+"dest": [
+53.370724,
+-2.202502
+],
+"wrong_m": 160,
+"wrong_highway": "unclassified"
+},
+{
+"id": "fault-023",
+"pair": "pack-long-32",
+"position": [
+53.38573,
+-2.180154
+],
+"heading": 173,
+"along_m": 1463,
+"kind": "wrong_turn",
+"junction": [
+53.386816,
+-2.180296
+],
+"dest": [
+53.400666,
+-2.241975
+],
+"wrong_m": 122,
+"wrong_highway": "tertiary"
+},
+{
+"id": "fault-024",
+"pair": "pack-long-33",
+"position": [
+53.403212,
+-2.183147
+],
+"heading": 129,
+"along_m": 4847,
+"kind": "wrong_turn",
+"junction": [
+53.40409,
+-2.184824
+],
+"dest": [
+53.383393,
+-2.201897
+],
+"wrong_m": 149,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-025",
+"pair": "pack-long-34",
+"position": [
+53.41042,
+-2.167877
+],
+"heading": 125,
+"along_m": 9403,
+"kind": "wrong_turn",
+"junction": [
+53.410675,
+-2.169388
+],
+"dest": [
+53.406121,
+-2.155428
+],
+"wrong_m": 114,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-026",
+"pair": "pack-long-36",
+"position": [
+53.376619,
+-2.198854
+],
+"heading": 321,
+"along_m": 2554,
+"kind": "wrong_turn",
+"junction": [
+53.375584,
+-2.197502
+],
+"dest": [
+53.391597,
+-2.171503
+],
+"wrong_m": 147,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-027",
+"pair": "pack-long-38",
+"position": [
+53.421542,
+-2.160588
+],
+"heading": 287,
+"along_m": 162,
+"kind": "wrong_turn",
+"junction": [
+53.421123,
+-2.158627
+],
+"dest": [
+53.385285,
+-2.225879
+],
+"wrong_m": 139,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-028",
+"pair": "pack-long-39",
+"position": [
+53.412494,
+-2.207525
+],
+"heading": 318,
+"along_m": 6358,
+"kind": "wrong_turn",
+"junction": [
+53.411744,
+-2.206583
+],
+"dest": [
+53.420018,
+-2.232113
+],
+"wrong_m": 114,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-029",
+"pair": "pack-long-40",
+"position": [
+53.410218,
+-2.210468
+],
+"heading": 195,
+"along_m": 1186,
+"kind": "wrong_turn",
+"junction": [
+53.411589,
+-2.209824
+],
+"dest": [
+53.417222,
+-2.149987
+],
+"wrong_m": 158,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-030",
+"pair": "pack-long-41",
+"position": [
+53.396648,
+-2.22526
+],
+"heading": 91,
+"along_m": 9148,
+"kind": "wrong_turn",
+"junction": [
+53.397448,
+-2.225654
+],
+"dest": [
+53.397808,
+-2.222346
+],
+"wrong_m": 114,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-031",
+"pair": "pack-long-42",
+"position": [
+53.392199,
+-2.224294
+],
+"heading": 77,
+"along_m": 5929,
+"kind": "wrong_turn",
+"junction": [
+53.391984,
+-2.22647
+],
+"dest": [
+53.386294,
+-2.235835
+],
+"wrong_m": 147,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-032",
+"pair": "pack-long-43",
+"position": [
+53.407741,
+-2.143785
+],
+"heading": 324,
+"along_m": 7769,
+"kind": "wrong_turn",
+"junction": [
+53.406746,
+-2.143323
+],
+"dest": [
+53.403289,
+-2.136195
+],
+"wrong_m": 127,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-033",
+"pair": "pack-long-44",
+"position": [
+53.389858,
+-2.227343
+],
+"heading": 349,
+"along_m": 3188,
+"kind": "wrong_turn",
+"junction": [
+53.389462,
+-2.22573
+],
+"dest": [
+53.404238,
+-2.137529
+],
+"wrong_m": 162,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-034",
+"pair": "pack-medium-00",
+"position": [
+53.392302,
+-2.152732
+],
+"heading": 11,
+"along_m": 2772,
+"kind": "wrong_turn",
+"junction": [
+53.391112,
+-2.153453
+],
+"dest": [
+53.387343,
+-2.16893
+],
+"wrong_m": 156,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-035",
+"pair": "pack-medium-03",
+"position": [
+53.401749,
+-2.187974
+],
+"heading": 150,
+"along_m": 3926,
+"kind": "wrong_turn",
+"junction": [
+53.402649,
+-2.188852
+],
+"dest": [
+53.391754,
+-2.188427
+],
+"wrong_m": 116,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-036",
+"pair": "pack-medium-06",
+"position": [
+53.411035,
+-2.177911
+],
+"heading": 360,
+"along_m": 3467,
+"kind": "wrong_turn",
+"junction": [
+53.409771,
+-2.177908
+],
+"dest": [
+53.411452,
+-2.163562
+],
+"wrong_m": 141,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-037",
+"pair": "pack-medium-07",
+"position": [
+53.367725,
+-2.185125
+],
+"heading": 181,
+"along_m": 783,
+"kind": "wrong_turn",
+"junction": [
+53.368148,
+-2.18438
+],
+"dest": [
+53.381783,
+-2.159631
+],
+"wrong_m": 93,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-038",
+"pair": "pack-medium-08",
+"position": [
+53.38884,
+-2.164476
+],
+"heading": 164,
+"along_m": 1703,
+"kind": "wrong_turn",
+"junction": [
+53.389859,
+-2.165306
+],
+"dest": [
+53.379931,
+-2.18808
+],
+"wrong_m": 127,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-039",
+"pair": "pack-medium-09",
+"position": [
+53.394084,
+-2.228521
+],
+"heading": 317,
+"along_m": 4000,
+"kind": "wrong_turn",
+"junction": [
+53.393367,
+-2.226678
+],
+"dest": [
+53.413834,
+-2.226673
+],
+"wrong_m": 159,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-040",
+"pair": "pack-medium-13",
+"position": [
+53.412816,
+-2.20653
+],
+"heading": 345,
+"along_m": 706,
+"kind": "wrong_turn",
+"junction": [
+53.411811,
+-2.206457
+],
+"dest": [
+53.384133,
+-2.198672
+],
+"wrong_m": 122,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-041",
+"pair": "pack-medium-14",
+"position": [
+53.402571,
+-2.147992
+],
+"heading": 77,
+"along_m": 1359,
+"kind": "wrong_turn",
+"junction": [
+53.402744,
+-2.149903
+],
+"dest": [
+53.417251,
+-2.142752
+],
+"wrong_m": 138,
+"wrong_highway": "tertiary"
+},
+{
+"id": "fault-042",
+"pair": "pack-medium-15",
+"position": [
+53.385986,
+-2.178154
+],
+"heading": 27,
+"along_m": 1729,
+"kind": "wrong_turn",
+"junction": [
+53.385664,
+-2.18014
+],
+"dest": [
+53.376915,
+-2.169378
+],
+"wrong_m": 158,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-043",
+"pair": "pack-medium-16",
+"position": [
+53.405824,
+-2.143069
+],
+"heading": 348,
+"along_m": 781,
+"kind": "wrong_turn",
+"junction": [
+53.40645,
+-2.142665
+],
+"dest": [
+53.4194,
+-2.184887
+],
+"wrong_m": 145,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-044",
+"pair": "pack-medium-18",
+"position": [
+53.396357,
+-2.152173
+],
+"heading": 258,
+"along_m": 3855,
+"kind": "wrong_turn",
+"junction": [
+53.396597,
+-2.150525
+],
+"dest": [
+53.403478,
+-2.155609
+],
+"wrong_m": 113,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-045",
+"pair": "pack-medium-19",
+"position": [
+53.401059,
+-2.151236
+],
+"heading": 74,
+"along_m": 1544,
+"kind": "wrong_turn",
+"junction": [
+53.400653,
+-2.153521
+],
+"dest": [
+53.389781,
+-2.135144
+],
+"wrong_m": 158,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-046",
+"pair": "pack-medium-20",
+"position": [
+53.407619,
+-2.162571
+],
+"heading": 239,
+"along_m": 853,
+"kind": "wrong_turn",
+"junction": [
+53.408164,
+-2.161176
+],
+"dest": [
+53.421906,
+-2.187655
+],
+"wrong_m": 111,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-047",
+"pair": "pack-medium-21",
+"position": [
+53.398749,
+-2.155605
+],
+"heading": 53,
+"along_m": 3144,
+"kind": "wrong_turn",
+"junction": [
+53.397934,
+-2.15739
+],
+"dest": [
+53.397785,
+-2.183222
+],
+"wrong_m": 149,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-048",
+"pair": "pack-medium-22",
+"position": [
+53.377584,
+-2.189968
+],
+"heading": 166,
+"along_m": 3359,
+"kind": "wrong_turn",
+"junction": [
+53.378411,
+-2.190254
+],
+"dest": [
+53.382055,
+-2.196879
+],
+"wrong_m": 96,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-049",
+"pair": "pack-medium-23",
+"position": [
+53.400003,
+-2.183922
+],
+"heading": 23,
+"along_m": 4783,
+"kind": "wrong_turn",
+"junction": [
+53.399007,
+-2.184592
+],
+"dest": [
+53.40024,
+-2.168912
+],
+"wrong_m": 119,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-050",
+"pair": "pack-medium-25",
+"position": [
+53.396298,
+-2.211467
+],
+"heading": 73,
+"along_m": 2324,
+"kind": "wrong_turn",
+"junction": [
+53.395822,
+-2.213007
+],
+"dest": [
+53.4211,
+-2.226771
+],
+"wrong_m": 118,
+"wrong_highway": "unclassified"
+},
+{
+"id": "fault-051",
+"pair": "pack-medium-26",
+"position": [
+53.403282,
+-2.161627
+],
+"heading": 42,
+"along_m": 3959,
+"kind": "wrong_turn",
+"junction": [
+53.402774,
+-2.162842
+],
+"dest": [
+53.403065,
+-2.168768
+],
+"wrong_m": 107,
+"wrong_highway": "secondary"
+},
+{
+"id": "fault-052",
+"pair": "pack-medium-29",
+"position": [
+53.400235,
+-2.190947
+],
+"heading": 103,
+"along_m": 1965,
+"kind": "wrong_turn",
+"junction": [
+53.400865,
+-2.193225
+],
+"dest": [
+53.405544,
+-2.181591
+],
+"wrong_m": 198,
+"wrong_highway": "secondary"
+},
+{
+"id": "fault-053",
+"pair": "pack-medium-32",
+"position": [
+53.41765,
+-2.14695
+],
+"heading": 48,
+"along_m": 3080,
+"kind": "wrong_turn",
+"junction": [
+53.416878,
+-2.148632
+],
+"dest": [
+53.420163,
+-2.141468
+],
+"wrong_m": 141,
+"wrong_highway": "unclassified"
+},
+{
+"id": "fault-054",
+"pair": "pack-medium-33",
+"position": [
+53.40115,
+-2.15566
+],
+"heading": 262,
+"along_m": 3222,
+"kind": "wrong_turn",
+"junction": [
+53.401398,
+-2.153833
+],
+"dest": [
+53.404689,
+-2.138189
+],
+"wrong_m": 126,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-055",
+"pair": "pack-medium-34",
+"position": [
+53.368118,
+-2.188801
+],
+"heading": 345,
+"along_m": 5631,
+"kind": "wrong_turn",
+"junction": [
+53.366408,
+-2.188032
+],
+"dest": [
+53.36672,
+-2.183259
+],
+"wrong_m": 197,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-056",
+"pair": "pack-medium-35",
+"position": [
+53.377942,
+-2.1883
+],
+"heading": 161,
+"along_m": 1558,
+"kind": "wrong_turn",
+"junction": [
+53.378009,
+-2.190063
+],
+"dest": [
+53.407188,
+-2.197251
+],
+"wrong_m": 145,
+"wrong_highway": "unclassified"
+},
+{
+"id": "fault-057",
+"pair": "pack-medium-37",
+"position": [
+53.372463,
+-2.209362
+],
+"heading": 270,
+"along_m": 4073,
+"kind": "wrong_turn",
+"junction": [
+53.37226,
+-2.207712
+],
+"dest": [
+53.371229,
+-2.202622
+],
+"wrong_m": 116,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-058",
+"pair": "pack-medium-38",
+"position": [
+53.378577,
+-2.1933
+],
+"heading": 328,
+"along_m": 3148,
+"kind": "wrong_turn",
+"junction": [
+53.377526,
+-2.192124
+],
+"dest": [
+53.371447,
+-2.208496
+],
+"wrong_m": 141,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-059",
+"pair": "pack-medium-39",
+"position": [
+53.394144,
+-2.163447
+],
+"heading": 102,
+"along_m": 5209,
+"kind": "wrong_turn",
+"junction": [
+53.394939,
+-2.164528
+],
+"dest": [
+53.391431,
+-2.174073
+],
+"wrong_m": 132,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-060",
+"pair": "pack-medium-42",
+"position": [
+53.377734,
+-2.19003
+],
+"heading": 176,
+"along_m": 3742,
+"kind": "wrong_turn",
+"junction": [
+53.378662,
+-2.189882
+],
+"dest": [
+53.372432,
+-2.209294
+],
+"wrong_m": 105,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-061",
+"pair": "pack-medium-44",
+"position": [
+53.400164,
+-2.153319
+],
+"heading": 166,
+"along_m": 1955,
+"kind": "wrong_turn",
+"junction": [
+53.401398,
+-2.153833
+],
+"dest": [
+53.392844,
+-2.167034
+],
+"wrong_m": 141,
+"wrong_highway": "tertiary"
+},
+{
+"id": "fault-062",
+"pair": "pack-medium-47",
+"position": [
+53.413121,
+-2.197483
+],
+"heading": 262,
+"along_m": 624,
+"kind": "wrong_turn",
+"junction": [
+53.413532,
+-2.196741
+],
+"dest": [
+53.414752,
+-2.155564
+],
+"wrong_m": 82,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-063",
+"pair": "pack-medium-48",
+"position": [
+53.405561,
+-2.18293
+],
+"heading": 232,
+"along_m": 388,
+"kind": "wrong_turn",
+"junction": [
+53.406147,
+-2.181148
+],
+"dest": [
+53.412302,
+-2.14747
+],
+"wrong_m": 136,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-064",
+"pair": "pack-medium-49",
+"position": [
+53.411256,
+-2.16637
+],
+"heading": 65,
+"along_m": 3140,
+"kind": "wrong_turn",
+"junction": [
+53.410717,
+-2.1685
+],
+"dest": [
+53.397284,
+-2.164065
+],
+"wrong_m": 157,
+"wrong_highway": "trunk"
+},
+{
+"id": "fault-065",
+"pair": "pack-short-00",
+"position": [
+53.413968,
+-2.15731
+],
+"heading": 73,
+"along_m": 624,
+"kind": "wrong_turn",
+"junction": [
+53.413774,
+-2.159211
+],
+"dest": [
+53.408365,
+-2.162696
+],
+"wrong_m": 135,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-066",
+"pair": "pack-short-01",
+"position": [
+53.395477,
+-2.168415
+],
+"heading": 257,
+"along_m": 239,
+"kind": "wrong_turn",
+"junction": [
+53.395733,
+-2.166519
+],
+"dest": [
+53.396229,
+-2.172534
+],
+"wrong_m": 129,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-067",
+"pair": "pack-short-02",
+"position": [
+53.407152,
+-2.149318
+],
+"heading": 177,
+"along_m": 880,
+"kind": "wrong_turn",
+"junction": [
+53.40835,
+-2.148696
+],
+"dest": [
+53.406044,
+-2.154094
+],
+"wrong_m": 155,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-068",
+"pair": "pack-short-03",
+"position": [
+53.369827,
+-2.194288
+],
+"heading": 270,
+"along_m": 1228,
+"kind": "wrong_turn",
+"junction": [
+53.369842,
+-2.191938
+],
+"dest": [
+53.366083,
+-2.205624
+],
+"wrong_m": 156,
+"wrong_highway": "tertiary"
+},
+{
+"id": "fault-069",
+"pair": "pack-short-04",
+"position": [
+53.417466,
+-2.151867
+],
+"heading": 235,
+"along_m": 3331,
+"kind": "wrong_turn",
+"junction": [
+53.417574,
+-2.150498
+],
+"dest": [
+53.422493,
+-2.15662
+],
+"wrong_m": 103,
+"wrong_highway": "unclassified"
+},
+{
+"id": "fault-070",
+"pair": "pack-short-05",
+"position": [
+53.392146,
+-2.224685
+],
+"heading": 76,
+"along_m": 516,
+"kind": "wrong_turn",
+"junction": [
+53.391984,
+-2.22647
+],
+"dest": [
+53.385304,
+-2.224645
+],
+"wrong_m": 121,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-071",
+"pair": "pack-short-07",
+"position": [
+53.404632,
+-2.160857
+],
+"heading": 41,
+"along_m": 422,
+"kind": "wrong_turn",
+"junction": [
+53.403742,
+-2.160945
+],
+"dest": [
+53.407834,
+-2.155849
+],
+"wrong_m": 138,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-072",
+"pair": "pack-short-08",
+"position": [
+53.408961,
+-2.166868
+],
+"heading": 172,
+"along_m": 880,
+"kind": "wrong_turn",
+"junction": [
+53.40974,
+-2.166948
+],
+"dest": [
+53.410657,
+-2.16918
+],
+"wrong_m": 87,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-073",
+"pair": "pack-short-10",
+"position": [
+53.402322,
+-2.15225
+],
+"heading": 61,
+"along_m": 943,
+"kind": "wrong_turn",
+"junction": [
+53.401788,
+-2.153935
+],
+"dest": [
+53.398434,
+-2.153246
+],
+"wrong_m": 127,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-074",
+"pair": "pack-short-11",
+"position": [
+53.371557,
+-2.216611
+],
+"heading": 195,
+"along_m": 1855,
+"kind": "wrong_turn",
+"junction": [
+53.372729,
+-2.216476
+],
+"dest": [
+53.369221,
+-2.225285
+],
+"wrong_m": 131,
+"wrong_highway": "secondary"
+},
+{
+"id": "fault-075",
+"pair": "pack-short-12",
+"position": [
+53.409609,
+-2.148522
+],
+"heading": 36,
+"along_m": 1442,
+"kind": "wrong_turn",
+"junction": [
+53.408535,
+-2.149379
+],
+"dest": [
+53.40516,
+-2.140589
+],
+"wrong_m": 135,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-076",
+"pair": "pack-short-13",
+"position": [
+53.409966,
+-2.164725
+],
+"heading": 75,
+"along_m": 1406,
+"kind": "wrong_turn",
+"junction": [
+53.409937,
+-2.166821
+],
+"dest": [
+53.405062,
+-2.159032
+],
+"wrong_m": 147,
+"wrong_highway": "primary"
+},
+{
+"id": "fault-077",
+"pair": "pack-short-14",
+"position": [
+53.407895,
+-2.150363
+],
+"heading": 154,
+"along_m": 1047,
+"kind": "wrong_turn",
+"junction": [
+53.408714,
+-2.150592
+],
+"dest": [
+53.408087,
+-2.163157
+],
+"wrong_m": 105,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-078",
+"pair": "pack-short-15",
+"position": [
+53.401522,
+-2.145283
+],
+"heading": 108,
+"along_m": 1676,
+"kind": "wrong_turn",
+"junction": [
+53.401892,
+-2.147218
+],
+"dest": [
+53.400149,
+-2.148127
+],
+"wrong_m": 135,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-079",
+"pair": "pack-short-16",
+"position": [
+53.40897,
+-2.146669
+],
+"heading": 66,
+"along_m": 855,
+"kind": "wrong_turn",
+"junction": [
+53.408128,
+-2.147568
+],
+"dest": [
+53.402995,
+-2.154286
+],
+"wrong_m": 118,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-080",
+"pair": "pack-short-17",
+"position": [
+53.403972,
+-2.160607
+],
+"heading": 41,
+"along_m": 1030,
+"kind": "wrong_turn",
+"junction": [
+53.40288,
+-2.162487
+],
+"dest": [
+53.399309,
+-2.182135
+],
+"wrong_m": 179,
+"wrong_highway": "secondary"
+},
+{
+"id": "fault-081",
+"pair": "pack-short-21",
+"position": [
+53.379184,
+-2.219922
+],
+"heading": 236,
+"along_m": 440,
+"kind": "wrong_turn",
+"junction": [
+53.379482,
+-2.218377
+],
+"dest": [
+53.371353,
+-2.209051
+],
+"wrong_m": 112,
+"wrong_highway": "unclassified"
+},
+{
+"id": "fault-082",
+"pair": "pack-short-23",
+"position": [
+53.40244,
+-2.153992
+],
+"heading": 2,
+"along_m": 1506,
+"kind": "wrong_turn",
+"junction": [
+53.401398,
+-2.153833
+],
+"dest": [
+53.404329,
+-2.158157
+],
+"wrong_m": 117,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-083",
+"pair": "pack-short-24",
+"position": [
+53.390607,
+-2.159937
+],
+"heading": 85,
+"along_m": 683,
+"kind": "wrong_turn",
+"junction": [
+53.391312,
+-2.160995
+],
+"dest": [
+53.393059,
+-2.146488
+],
+"wrong_m": 120,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-084",
+"pair": "pack-short-25",
+"position": [
+53.40794,
+-2.149768
+],
+"heading": 83,
+"along_m": 1053,
+"kind": "wrong_turn",
+"junction": [
+53.408714,
+-2.150592
+],
+"dest": [
+53.408548,
+-2.149573
+],
+"wrong_m": 144,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-085",
+"pair": "pack-short-27",
+"position": [
+53.398256,
+-2.177381
+],
+"heading": 165,
+"along_m": 542,
+"kind": "wrong_turn",
+"junction": [
+53.399641,
+-2.178047
+],
+"dest": [
+53.401293,
+-2.169399
+],
+"wrong_m": 161,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-086",
+"pair": "pack-short-28",
+"position": [
+53.401563,
+-2.186692
+],
+"heading": 325,
+"along_m": 1021,
+"kind": "wrong_turn",
+"junction": [
+53.400717,
+-2.1853
+],
+"dest": [
+53.402381,
+-2.181287
+],
+"wrong_m": 133,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-087",
+"pair": "pack-short-29",
+"position": [
+53.40072,
+-2.150897
+],
+"heading": 74,
+"along_m": 245,
+"kind": "wrong_turn",
+"junction": [
+53.400284,
+-2.153369
+],
+"dest": [
+53.407833,
+-2.141057
+],
+"wrong_m": 171,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-088",
+"pair": "pack-short-30",
+"position": [
+53.403887,
+-2.16721
+],
+"heading": 250,
+"along_m": 984,
+"kind": "wrong_turn",
+"junction": [
+53.404417,
+-2.164967
+],
+"dest": [
+53.405144,
+-2.188594
+],
+"wrong_m": 161,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-089",
+"pair": "pack-short-31",
+"position": [
+53.415499,
+-2.161328
+],
+"heading": 222,
+"along_m": 748,
+"kind": "wrong_turn",
+"junction": [
+53.416441,
+-2.159728
+],
+"dest": [
+53.421974,
+-2.15959
+],
+"wrong_m": 153,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-090",
+"pair": "pack-short-34",
+"position": [
+53.403609,
+-2.181802
+],
+"heading": 310,
+"along_m": 236,
+"kind": "wrong_turn",
+"junction": [
+53.402438,
+-2.181009
+],
+"dest": [
+53.3959,
+-2.195362
+],
+"wrong_m": 143,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-091",
+"pair": "pack-short-35",
+"position": [
+53.42318,
+-2.21812
+],
+"heading": 12,
+"along_m": 336,
+"kind": "wrong_turn",
+"junction": [
+53.421634,
+-2.218654
+],
+"dest": [
+53.424757,
+-2.204224
+],
+"wrong_m": 176,
+"wrong_highway": "tertiary"
+},
+{
+"id": "fault-092",
+"pair": "pack-short-38",
+"position": [
+53.420335,
+-2.220749
+],
+"heading": 173,
+"along_m": 1901,
+"kind": "wrong_turn",
+"junction": [
+53.421662,
+-2.220541
+],
+"dest": [
+53.420863,
+-2.225181
+],
+"wrong_m": 150,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-093",
+"pair": "pack-short-39",
+"position": [
+53.369353,
+-2.221511
+],
+"heading": 172,
+"along_m": 1297,
+"kind": "wrong_turn",
+"junction": [
+53.371964,
+-2.222076
+],
+"dest": [
+53.367748,
+-2.241357
+],
+"wrong_m": 293,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-094",
+"pair": "pack-short-40",
+"position": [
+53.410913,
+-2.167579
+],
+"heading": 79,
+"along_m": 1448,
+"kind": "wrong_turn",
+"junction": [
+53.41042,
+-2.168153
+],
+"dest": [
+53.415024,
+-2.153682
+],
+"wrong_m": 109,
+"wrong_highway": "trunk"
+},
+{
+"id": "fault-095",
+"pair": "pack-short-41",
+"position": [
+53.392439,
+-2.170567
+],
+"heading": 34,
+"along_m": 335,
+"kind": "wrong_turn",
+"junction": [
+53.39155,
+-2.171692
+],
+"dest": [
+53.39249,
+-2.198926
+],
+"wrong_m": 126,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-096",
+"pair": "pack-short-43",
+"position": [
+53.401806,
+-2.157943
+],
+"heading": 246,
+"along_m": 322,
+"kind": "wrong_turn",
+"junction": [
+53.402104,
+-2.156708
+],
+"dest": [
+53.39864,
+-2.152914
+],
+"wrong_m": 88,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-097",
+"pair": "pack-short-45",
+"position": [
+53.408087,
+-2.154144
+],
+"heading": 150,
+"along_m": 1257,
+"kind": "wrong_turn",
+"junction": [
+53.40923,
+-2.154939
+],
+"dest": [
+53.409997,
+-2.149258
+],
+"wrong_m": 138,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-098",
+"pair": "pack-short-47",
+"position": [
+53.414881,
+-2.176603
+],
+"heading": 162,
+"along_m": 689,
+"kind": "wrong_turn",
+"junction": [
+53.415808,
+-2.177219
+],
+"dest": [
+53.421796,
+-2.16199
+],
+"wrong_m": 111,
+"wrong_highway": "residential"
+},
+{
+"id": "fault-099",
+"pair": "pack-short-49",
+"position": [
+53.394732,
+-2.202358
+],
+"heading": 138,
+"along_m": 832,
+"kind": "wrong_turn",
+"junction": [
+53.395715,
+-2.20381
+],
+"dest": [
+53.410937,
+-2.207509
+],
+"wrong_m": 146,
+"wrong_highway": "tertiary"
+}
+]

@@ -23,6 +23,7 @@ jobs:
           python3 tools/prepare_stockport_unified_app.py
           mkdir -p app/src/androidTest/assets
           cp lab/navigation/pairs.json app/src/androidTest/assets/navlab-pairs.json
+          [ -f lab/navigation/faults.json ] && cp lab/navigation/faults.json app/src/androidTest/assets/navlab-faults.json || true
       - name: Build the app and the test APK
         run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Enable KVM

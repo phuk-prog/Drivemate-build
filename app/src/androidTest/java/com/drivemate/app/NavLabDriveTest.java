@@ -107,6 +107,82 @@ public class NavLabDriveTest {
         Log.i(TAG, "DONE routes " + ok + "/" + rows.length() + " drives " + drives.length());
     }
 
+    /**
+     * Wrong-turn recovery through the app's real router: NativeRegionalRouter.reroutePreview(fault position,
+     * destination), the call the guidance screen makes after leaving the route. reroutePreview takes no heading,
+     * so heading_used is false; with_heading_duration_s is the same query with the driver's heading as
+     * travelBearing, for reference. The baseline is the plan from the fault's junction (no heading).
+     * detour_pct = 100 * (new_duration_s / base_duration_s - 1), as in run_reroute.py. Needs the asset
+     * navlab-faults.json (lab/navigation/faults.json copied into the test assets); skipped without it.
+     * Output: files/navlab/reroute_drivemate-app.json.
+     */
+    @Test
+    public void rerouteFromFaults() throws Exception {
+        Instrumentation ins = InstrumentationRegistry.getInstrumentation();
+        Context app = ins.getTargetContext(), test = ins.getContext();
+        JSONArray faults;
+        try {
+            faults = new JSONArray(new String(
+                    DmTileEngine.read(test.getAssets().open("navlab-faults.json"), 8_000_000), StandardCharsets.UTF_8));
+        } catch (java.io.IOException noFaults) {
+            org.junit.Assume.assumeTrue("navlab-faults.json asset missing", false);
+            return;
+        }
+        NativeRegionalRouter router = new NativeRegionalRouter(app);
+        if (faults.length() > 0) { // warm-up, not recorded
+            JSONObject f = faults.getJSONObject(0);
+            try { router.reroutePreview(point(f.getJSONArray("position")), point(f.getJSONArray("dest"))); } catch (Exception ignored) { }
+        }
+        JSONArray rows = new JSONArray();
+        int ok = 0;
+        for (int i = 0; i < faults.length(); i++) {
+            JSONObject f = faults.getJSONObject(i);
+            GeoMath.Point dest = point(f.getJSONArray("dest"));
+            JSONObject row = new JSONObject().put("id", f.getString("id")).put("pair", f.getString("pair"));
+            try {
+                TomTomApi.Route base = router.preview(point(f.getJSONArray("junction")), dest);
+                if (base == null) throw new IllegalStateException("no route");
+                row.put("base_distance_m", (double) base.lengthMetres).put("base_duration_s", (double) base.timeSeconds);
+            } catch (Exception e) {
+                row.put("base_error", describe(e));
+            }
+            long t = SystemClock.elapsedRealtimeNanos();
+            try {
+                TomTomApi.Route r = router.reroutePreview(point(f.getJSONArray("position")), dest);
+                double ms = (SystemClock.elapsedRealtimeNanos() - t) / 1e6;
+                if (r == null) throw new IllegalStateException("no route");
+                row.put("ok", true).put("error", "").put("ms", Math.round(ms * 100) / 100.0)
+                        .put("new_distance_m", (double) r.lengthMetres).put("new_duration_s", (double) r.timeSeconds);
+                ok++;
+            } catch (Exception e) {
+                double ms = (SystemClock.elapsedRealtimeNanos() - t) / 1e6;
+                row.put("ok", false).put("error", describe(e)).put("ms", Math.round(ms * 100) / 100.0);
+            }
+            try {
+                TomTomApi.Route h = router.preview(point(f.getJSONArray("position")), dest, f.getDouble("heading"));
+                if (h != null) row.put("with_heading_duration_s", (double) h.timeSeconds);
+            } catch (Exception ignored) { }
+            double base = row.optDouble("base_duration_s", Double.NaN), now = row.optDouble("new_duration_s", Double.NaN);
+            row.put("detour_pct", base > 0 && !Double.isNaN(now)
+                    ? (Object) (Math.round(100.0 * (now / base - 1.0) * 100) / 100.0) : JSONObject.NULL);
+            row.put("heading_used", false);
+            rows.put(row);
+        }
+        JSONObject out = new JSONObject().put("engine", "drivemate-app").put("version", "app 2.3.26, emulator, offline")
+                .put("faults", rows.length()).put("ok", ok).put("rows", rows);
+        File dir = new File(app.getExternalFilesDir(null), "navlab");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("cannot create " + dir);
+        try (FileOutputStream f = new FileOutputStream(new File(dir, "reroute_drivemate-app.json"))) {
+            f.write(out.toString().getBytes(StandardCharsets.UTF_8));
+        }
+        Log.i(TAG, "REROUTES " + ok + "/" + rows.length());
+    }
+
+    private static String describe(Exception e) {
+        String msg = e.getClass().getSimpleName() + ": " + e.getMessage();
+        return msg.length() > 120 ? msg.substring(0, 120) : msg;
+    }
+
     /** Same counts as the other engines' adapters: turn kinds, and how much detail the instructions carry. */
     private static void classify(TomTomApi.Route r, JSONObject row) throws Exception {
         int steps = 0, left = 0, right = 0, straight = 0, uturn = 0, round = 0, ramps = 0, named = 0, exits = 0, text = 0;

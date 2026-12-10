@@ -20,5 +20,5 @@ set -e
 adb logcat -d -s NavLab DriveLab:I > results/logcat.txt || true
 adb pull "/sdcard/Android/data/$PKG/files/navlab" results/ || true
 ls -l results
-grep -q "OK (1 test)" results/instrumentation.txt || { echo "instrumentation did not pass (exit $status)"; tail -40 results/instrumentation.txt; exit 1; }
+grep -Eq 'OK \([0-9]+ tests?\)' results/instrumentation.txt || { echo "instrumentation did not pass (exit $status)"; tail -40 results/instrumentation.txt; exit 1; }
 test -s results/navlab/emulator.json

@@ -1,0 +1,119 @@
+name: Navigation lab - wrong-turn recovery
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  faults:
+    # Generates the engine-independent wrong-turn faults once (OSRM is used only to pick junctions on the planned
+    # route), and checks them against the committed lab/navigation/faults.json.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Extract, OSRM, faults
+        run: |
+          set -e
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          mkdir -p data results
+          curl -fL --retry 8 --retry-delay 20 --retry-connrefused --retry-all-errors -o data/gm.osm.pbf https://download.geofabrik.de/europe/united-kingdom/england/greater-manchester-latest.osm.pbf
+          IMG=ghcr.io/project-osrm/osrm-backend:latest
+          docker pull "$IMG"
+          docker run --rm -v "$PWD/data:/data" "$IMG" osrm-extract -p /opt/car.lua /data/gm.osm.pbf
+          docker run --rm -v "$PWD/data:/data" "$IMG" osrm-partition /data/gm.osrm
+          docker run --rm -v "$PWD/data:/data" "$IMG" osrm-customize /data/gm.osrm
+          docker run -d --name engine -p 5000:5000 -v "$PWD/data:/data" "$IMG" osrm-routed --algorithm mld /data/gm.osrm
+          for i in $(seq 1 60); do curl -sf "http://localhost:5000/nearest/v1/driving/-2.15,53.4" >/dev/null && break; sleep 2; done
+          cd lab/navigation
+          python3 -m unittest test_reroute
+          python3 faults.py ../../data/gm.osm.pbf pairs.json http://localhost:5000 > ../../results/faults.json
+          cd ../..
+          python3 -c "import json;f=json.load(open('results/faults.json'));print(len(f),'faults')"
+          if [ -f lab/navigation/faults.json ]; then
+            cmp results/faults.json lab/navigation/faults.json && echo "identical to the committed faults.json" || echo "::warning::generated faults differ from the committed lab/navigation/faults.json (map data or OSRM changed)"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: nav-faults
+          path: results/
+          retention-days: 30
+
+  engine:
+    needs: faults
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [osrm, valhalla, graphhopper]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: matrix.engine == 'graphhopper'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nav-faults
+          path: faultdata
+      - name: Extract
+        run: |
+          set -e
+          mkdir -p data results
+          sleep $((RANDOM % 40))
+          curl -fL --retry 8 --retry-delay 20 --retry-connrefused --retry-all-errors -o data/gm.osm.pbf https://download.geofabrik.de/europe/united-kingdom/england/greater-manchester-latest.osm.pbf
+          cp faultdata/faults.json results/faults.json
+
+      - name: OSRM build and start
+        if: matrix.engine == 'osrm'
+        run: |
+          set -e
+          IMG=ghcr.io/project-osrm/osrm-backend:latest
+          docker pull "$IMG"
+          docker run --rm -v "$PWD/data:/data" "$IMG" osrm-extract -p /opt/car.lua /data/gm.osm.pbf
+          docker run --rm -v "$PWD/data:/data" "$IMG" osrm-partition /data/gm.osrm
+          docker run --rm -v "$PWD/data:/data" "$IMG" osrm-customize /data/gm.osrm
+          docker run -d --name engine -p 5000:5000 -v "$PWD/data:/data" "$IMG" osrm-routed --algorithm mld /data/gm.osrm
+          for i in $(seq 1 60); do curl -sf "http://localhost:5000/nearest/v1/driving/-2.15,53.4" >/dev/null && break; sleep 2; done
+
+      - name: Valhalla build and start
+        if: matrix.engine == 'valhalla'
+        run: |
+          set -e
+          IMG=ghcr.io/valhalla/valhalla:3.9.3
+          docker pull "$IMG"
+          docker run --rm -v "$PWD/data:/data" --entrypoint valhalla_build_config "$IMG" \
+            --mjolnir-tile-dir /data/valhalla_tiles --httpd-service-listen tcp://0.0.0.0:8002 > data/valhalla.json
+          docker run --rm -v "$PWD/data:/data" --entrypoint valhalla_build_tiles "$IMG" -c /data/valhalla.json /data/gm.osm.pbf
+          docker run -d --name engine -p 8002:8002 -v "$PWD/data:/data" --entrypoint valhalla_service "$IMG" /data/valhalla.json 1
+          for i in $(seq 1 60); do curl -sf "http://localhost:8002/status" >/dev/null && break; sleep 2; done
+
+      - name: GraphHopper build and start
+        if: matrix.engine == 'graphhopper'
+        run: |
+          set -e
+          curl -fL --retry 3 -o gh.jar https://github.com/graphhopper/graphhopper/releases/download/11.1/graphhopper-web-11.1.jar
+          curl -fL --retry 3 -o gh-config.yml https://raw.githubusercontent.com/graphhopper/graphhopper/11.1/config-example.yml
+          nohup java -Xmx5g -Ddw.graphhopper.datareader.file=data/gm.osm.pbf -Ddw.graphhopper.graph.location=data/gh \
+            -jar gh.jar server gh-config.yml > data/gh.log 2>&1 &
+          for i in $(seq 1 150); do curl -sf "http://localhost:8989/info" >/dev/null && break; sleep 4; done
+          curl -sf "http://localhost:8989/info" || { tail -40 data/gh.log; exit 1; }
+
+      - name: Reroute from every fault
+        run: |
+          set -e
+          cd lab/navigation
+          python3 run_reroute.py ${{ matrix.engine }} ../../results/faults.json ../../results/reroute_${{ matrix.engine }}.json
+      - name: Engine logs
+        if: always()
+        run: |
+          docker logs engine 2>&1 | tail -30 || true
+          tail -30 data/gh.log 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: nav-reroute-${{ matrix.engine }}
+          path: results/
+          retention-days: 30
