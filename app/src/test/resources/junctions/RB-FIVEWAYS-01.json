@@ -1,0 +1,402 @@
+{
+ "id": "RB-FIVEWAYS-01",
+ "title": "Five Ways roundabout, Birmingham: A456 Hagley Road in, Broad Street out",
+ "source": {
+  "name": "OpenStreetMap API 0.6 map call",
+  "licence": "ODbL 1.0",
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "bbox_wsen": [
+   -1.93,
+   52.4685,
+   -1.908,
+   52.478
+  ],
+  "data_date": "2026-12-04"
+ },
+ "points": [
+  [
+   52.47235,
+   -1.921214
+  ],
+  [
+   52.4725194,
+   -1.9205514
+  ],
+  [
+   52.4727775,
+   -1.919718
+  ],
+  [
+   52.4727846,
+   -1.9196979
+  ],
+  [
+   52.4727952,
+   -1.919668
+  ],
+  [
+   52.4729321,
+   -1.9192726
+  ],
+  [
+   52.4729653,
+   -1.919217
+  ],
+  [
+   52.4730146,
+   -1.9191506
+  ],
+  [
+   52.473069,
+   -1.9190813
+  ],
+  [
+   52.473235,
+   -1.9190199
+  ],
+  [
+   52.4733216,
+   -1.91889
+  ],
+  [
+   52.4733769,
+   -1.9187804
+  ],
+  [
+   52.4734066,
+   -1.9186996
+  ],
+  [
+   52.4734313,
+   -1.9185917
+  ],
+  [
+   52.4734392,
+   -1.9184185
+  ],
+  [
+   52.4734351,
+   -1.9183117
+  ],
+  [
+   52.4734463,
+   -1.9181609
+  ],
+  [
+   52.4734668,
+   -1.9180427
+  ],
+  [
+   52.4735071,
+   -1.9179204
+  ],
+  [
+   52.4736119,
+   -1.9176627
+  ],
+  [
+   52.4737158,
+   -1.9174258
+  ],
+  [
+   52.474167,
+   -1.9165713
+  ]
+ ],
+ "ways": [
+  4041108,
+  4041108,
+  4041108,
+  4041108,
+  4041108,
+  4041108,
+  4041108,
+  4041108,
+  429425810,
+  429425816,
+  429425816,
+  429425816,
+  429425816,
+  429425814,
+  429425814,
+  4041110,
+  4041110,
+  4041110,
+  4041110,
+  4041110,
+  4041110
+ ],
+ "tags": {
+  "4041108": {
+   "highway": "trunk",
+   "lanes": "2",
+   "maxspeed": "30 mph",
+   "oneway": "yes",
+   "ref": "A456"
+  },
+  "4041110": {
+   "highway": "tertiary",
+   "lanes": "2",
+   "maxspeed": "30 mph",
+   "name": "Broad Street",
+   "oneway": "yes",
+   "surface": "asphalt"
+  },
+  "429425810": {
+   "highway": "trunk",
+   "junction": "roundabout",
+   "lanes": "3",
+   "maxspeed": "30 mph",
+   "name": "Five Ways",
+   "oneway": "yes",
+   "ref": "A4540"
+  },
+  "429425814": {
+   "highway": "trunk",
+   "junction": "roundabout",
+   "lanes": "3",
+   "maxspeed": "30 mph",
+   "name": "Five Ways",
+   "oneway": "yes",
+   "ref": "A4540"
+  },
+  "429425816": {
+   "highway": "trunk",
+   "junction": "roundabout",
+   "lanes": "3",
+   "maxspeed": "30 mph",
+   "name": "Five Ways",
+   "oneway": "yes",
+   "ref": "A4540"
+  }
+ },
+ "choices": [
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  2,
+  1,
+  1,
+  1,
+  1,
+  1,
+  2,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1
+ ],
+ "details": [
+  null,
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   1,
+   false,
+   true,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  [
+   0,
+   false,
+   false,
+   false,
+   false,
+   false,
+   0
+  ],
+  null
+ ],
+ "expected": [
+  {
+   "maneuver": "ROUNDABOUT",
+   "message": "At the roundabout, take the 2nd exit onto Broad Street"
+  },
+  {
+   "maneuver": "ROUNDABOUT_EXIT",
+   "message": "Exit the roundabout onto Broad Street"
+  },
+  {
+   "maneuver": "DESTINATION",
+   "message": "Arrive at your destination"
+  }
+ ],
+ "known_failures": [],
+ "note": "Exit count comes from the map: Five Ways has three-lane approaches but no turn:lanes tags, so no lane advice is expected.",
+ "verification": {
+  "status": "data-derived",
+  "detail": "Simulation-verified: expected wording reviewed against the mapped road, ref, destination and junction tags in this fixture. Not checked on a physical road."
+ },
+ "fetched": "2026-12-05"
+}
