@@ -24,6 +24,10 @@ SETS = {
                   'bands': {'short': (500, 2000), 'medium': (2000, 6000), 'long': (6000, 14000)}},
     'gm': {'bbox': (53.33, -2.73, 53.72, -1.91),
            'bands': {'short': (500, 2000), 'medium': (2000, 8000), 'long': (8000, 40000)}},
+    # The area DriveMate's Stockport pack covers (manifest bbox -2.245,53.365,-2.135,53.425). Added last so the
+    # pairs of the other sets stay exactly as they were.
+    'pack': {'bbox': (53.365, -2.245, 53.425, -2.135),
+             'bands': {'short': (500, 2000), 'medium': (2000, 4000), 'long': (4000, 7000)}},
 }
 
 

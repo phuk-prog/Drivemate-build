@@ -103,10 +103,12 @@ def main():
     ids = sorted(set.intersection(*[set(d['rows']) for d in data.values()]))
     if only:
         ids = [i for i in ids if data[engines[0]]['rows'][i]['set'] == only]
+    pairs_file = Path(sys.argv[1]) / 'pairs.json'
+    pairs = ({p['id']: p for p in json.loads(pairs_file.read_text(encoding='utf-8'))}
+             if pairs_file.exists() else {})
     box = next((a.split('=', 1)[1] for a in sys.argv_all if a.startswith('--bbox=')), None)
     if box:  # keep pairs whose start and end both lie inside W,S,E,N (the area DriveMate's pack covers)
         w, s, e_, n = map(float, box.split(','))
-        pairs = {p['id']: p for p in json.loads((Path(sys.argv[1]) / 'pairs.json').read_text(encoding='utf-8'))}
         inside = lambda q: s <= q[0] <= n and w <= q[1] <= e_
         ids = [i for i in ids if inside(pairs[i]['o']) and inside(pairs[i]['d'])]
     both = [i for i in ids if all(data[e]['rows'][i]['ok'] for e in engines)]
@@ -143,6 +145,16 @@ def main():
         lines.append(f"| {e} | {st.median(r['distance_m'] for r in rs) / 1000:.1f} | "
                      f"{st.median(r['duration_s'] for r in rs) / 60:.1f} | {st.median(speed):.1f} | "
                      f"{st.median(dur_ratio):.3f} | {st.median(dist_ratio):.3f} |")
+    real = [i for i in both if 'actual_s' in pairs.get(i, {})]
+    if real:
+        lines += ['', f'## Travel time against real drives ({len(real)} recorded drives)', '',
+                  'Signed error = (engine - real) / real, using the real elapsed time of the whole drive. '
+                  'Negative means the engine is too optimistic.', '',
+                  '| Engine | Median signed error | Mean absolute error | Worst absolute error |', '|---|---:|---:|---:|']
+        for e in engines:
+            err = [(data[e]['rows'][i]['duration_s'] - pairs[i]['actual_s']) / pairs[i]['actual_s'] for i in real]
+            lines.append(f"| {e} | {st.median(err):+.1%} | {st.mean(abs(x) for x in err):.1%} | "
+                         f"{max(abs(x) for x in err):.1%} |")
     lines += ['', 'Ratios above 1 mean slower or longer than the other engines on the same trip.', '',
               '## Turns found from the route shape (same method for every engine), per 10 km', '',
               '| Engine | Lefts | Rights | U-turns |', '|---|---:|---:|---:|']

@@ -33,7 +33,7 @@ public class NavLabRunnerTest {
 
         JSONObject first = null;
         for (int i = 0; i < pairs.length() && first == null; i++) {
-            if ("stockport".equals(pairs.getJSONObject(i).getString("set"))) first = pairs.getJSONObject(i);
+            if ("pack".equals(pairs.getJSONObject(i).getString("set"))) first = pairs.getJSONObject(i);
         }
         if (first != null) { // warm-up, not recorded
             try { engine.route(point(first.getJSONArray("o")), point(first.getJSONArray("d"))); } catch (Exception ignored) { }
@@ -43,7 +43,8 @@ public class NavLabRunnerTest {
         int ok = 0;
         for (int i = 0; i < pairs.length(); i++) {
             JSONObject p = pairs.getJSONObject(i);
-            if (!"stockport".equals(p.getString("set"))) continue; // DriveMate's pack covers the Stockport area only
+            String set = p.getString("set");
+            if (!"pack".equals(set) && !"drive".equals(set)) continue; // the pack covers only a small part of Stockport
             JSONObject row = new JSONObject().put("id", p.getString("id")).put("set", p.getString("set"))
                     .put("band", p.getString("band")).put("crow_m", p.getInt("crow_m"));
             long t = System.nanoTime();

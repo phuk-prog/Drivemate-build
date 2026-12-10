@@ -27,6 +27,10 @@ jobs:
           sleep $((RANDOM % 40))
           curl -fL --retry 8 --retry-delay 20 --retry-connrefused --retry-all-errors -o data/gm.osm.pbf https://download.geofabrik.de/europe/united-kingdom/england/greater-manchester-latest.osm.pbf
           python3 lab/navigation/pairs.py data/gm.osm.pbf > results/pairs.json
+          # Recorded drives (privacy-trimmed by the owner) are added when the file exists.
+          if [ -f lab/navigation/drive_pairs.json ]; then
+            python3 -c "import json;a=json.load(open('results/pairs.json'));b=json.load(open('lab/navigation/drive_pairs.json'));json.dump(a+b,open('results/pairs.json','w'))"
+          fi
           python3 -c "import json;p=json.load(open('results/pairs.json'));print(len(p),'pairs')"
 
       - name: OSRM build and start
