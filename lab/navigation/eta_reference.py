@@ -514,7 +514,7 @@ def main(argv=None):
     rows_out, stats, detail = {}, {}, {}
     for eng, rows in results.items():
         st = {'routes': 0, 'dropped': 0, 'shares': [], 'ratios': [], 'eng_m': 0.0, 'eng_s': 0.0, 'ref_m': 0.0,
-              'ref_s': 0.0}
+              'ref_s': 0.0, 'parts': {}, 'events': {}}
         rows_out[eng], detail[eng] = {}, {}
         for r in rows:
             if r.get('set') != a.set or not r.get('ok'):
@@ -529,6 +529,12 @@ def main(argv=None):
                 st['dropped'] += 1
                 continue
             rows_out[eng][r['id']] = round(d['seconds'], 2)
+            for k in ('drive_s', 'roundabout_s', 'node_s', 'turn_s'):
+                st['parts'][k] = st['parts'].get(k, 0.0) + d['breakdown'][k]
+            for grp in ('nodes', 'turns'):
+                for k, v in d['breakdown'][grp].items():
+                    st['events'][k] = st['events'].get(k, 0) + v
+            st['events']['roundabouts'] = st['events'].get('roundabouts', 0) + d['breakdown']['roundabouts']
             if r.get('duration_s'):
                 st['ratios'].append(r['duration_s'] / d['seconds'])
                 st['eng_m'] += r.get('distance_m') or d['distance_m']
