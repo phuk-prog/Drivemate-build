@@ -1,0 +1,9 @@
+{
+ "enabled": true,
+ "iteration": 0,
+ "max_iterations": 10,
+ "improvers_in_flight": [],
+ "history": [
+  "2026-12-10: loop created. Baseline runs started (emulator, reroute, ETA reference, DriveMate JVM). No improver until every metric has data."
+ ]
+}
