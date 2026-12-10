@@ -494,6 +494,16 @@ def summarize(engine_stats):
             f"{statistics.median(st['shares']) if st['shares'] else 0:.3f} | "
             f"{statistics.median(ratios) if ratios else float('nan'):.3f} | {pct(0.1):.3f} | {pct(0.9):.3f} | "
             f"{st['eng_kmh']:.1f} | {st['ref_kmh']:.1f} |")
+    lines += ['', '## Where the reference time goes (share of reference seconds; events per route)', '',
+              '| engine | driving | roundabouts | signals/stops/crossings | turns | events per route |',
+              '|---|---|---|---|---|---|']
+    for eng, st in sorted(engine_stats.items()):
+        tot = sum(st['parts'].values()) or 1.0
+        n = max(1, len(st['ratios']))
+        ev = ', '.join(f'{k} {v / n:.2f}' for k, v in sorted(st['events'].items()))
+        p = st['parts']
+        lines.append(f"| {eng} | {p.get('drive_s', 0) / tot:.1%} | {p.get('roundabout_s', 0) / tot:.1%} | "
+                     f"{p.get('node_s', 0) / tot:.1%} | {p.get('turn_s', 0) / tot:.1%} | {ev} |")
     return '\n'.join(lines) + '\n'
 
 
