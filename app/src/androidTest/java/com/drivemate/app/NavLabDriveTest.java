@@ -75,7 +75,10 @@ public class NavLabDriveTest {
                     geometry.put(new JSONArray().put(Math.round(q.lat * 1e6) / 1e6).put(Math.round(q.lon * 1e6) / 1e6));
                 }
                 row.put("geometry", geometry);
-                routes.put(p.getString("id"), r);
+                // Keep only the few routes that will be driven: holding all 150 exhausted the emulator's 192 MB heap.
+                if (routes.size() < DRIVES && r.lengthMetres >= 800 && r.lengthMetres <= 4500 && r.instructions.size() >= 3) {
+                    routes.put(p.getString("id"), r);
+                }
                 ok++;
             } catch (Exception e) {
                 double ms = (SystemClock.elapsedRealtimeNanos() - t) / 1e6;
