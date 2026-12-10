@@ -63,24 +63,69 @@ def similarity(a, b):
     return (covered(pa, cells(pb)) + covered(pb, cells(pa))) / 2
 
 
+def heading(a, b):
+    return math.degrees(math.atan2(b[0] - a[0], b[1] - a[1]))
+
+
+def wrap(deg):
+    return (deg + 180) % 360 - 180
+
+
+def geo_turns(geometry):
+    """Turns found from the route shape alone, the same way for every engine: heading change over about 60 m."""
+    pts = resample(geometry)
+    if len(pts) < 6:
+        return {'left': 0, 'right': 0, 'uturn': 0}
+    heads = [heading(a, b) for a, b in zip(pts, pts[1:])]
+    delta = [wrap(b - a) for a, b in zip(heads, heads[1:])]
+    out = {'left': 0, 'right': 0, 'uturn': 0}
+    k = 0
+    while k < len(delta) - 2:
+        s = sum(delta[k:k + 3])
+        if abs(s) >= 40:
+            if abs(s) >= 150:
+                out['uturn'] += 1
+            else:
+                out['left' if s < 0 else 'right'] += 1
+            k += 3
+        else:
+            k += 1
+    return out
+
+
 def main():
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    only = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--set=')), None)
+    sys.argv_all = list(sys.argv)
+    sys.argv = [sys.argv[0]] + args
     data = load(sys.argv[1])
     engines = list(data)
-    ids = sorted(next(iter(data.values()))['rows'])
+    ids = sorted(set.intersection(*[set(d['rows']) for d in data.values()]))
+    if only:
+        ids = [i for i in ids if data[engines[0]]['rows'][i]['set'] == only]
+    box = next((a.split('=', 1)[1] for a in sys.argv_all if a.startswith('--bbox=')), None)
+    if box:  # keep pairs whose start and end both lie inside W,S,E,N (the area DriveMate's pack covers)
+        w, s, e_, n = map(float, box.split(','))
+        pairs = {p['id']: p for p in json.loads((Path(sys.argv[1]) / 'pairs.json').read_text(encoding='utf-8'))}
+        inside = lambda q: s <= q[0] <= n and w <= q[1] <= e_
+        ids = [i for i in ids if inside(pairs[i]['o']) and inside(pairs[i]['d'])]
     both = [i for i in ids if all(data[e]['rows'][i]['ok'] for e in engines)]
+    instr = [e for e in engines if all('steps' in data[e]['rows'][i] for i in both)]
     lines = ['# Navigation engine comparison: baseline', '',
              'Map data: OpenStreetMap, (c) OpenStreetMap contributors, Greater Manchester extract (Geofabrik), identical '
-             'for every engine. Pairs: 300 (150 Stockport, 150 Greater Manchester; short, medium, long). Derived '
-             'metrics only. See LEGAL.md.', '',
+             f'for every engine. Pairs analysed: {len(ids)} (from the fixed pairs file; filters: '
+             f'{" ".join(a for a in sys.argv_all if a.startswith("--")) or "none"}). Derived metrics only. '
+             'See LEGAL.md.', '',
              f'Routes every engine could answer: {len(both)} of {len(ids)}.', '']
     lines += ['## Reliability and speed', '', '| Engine | Version | Routed | Failed | Query ms p50 | p95 |', '|---|---|---:|---:|---:|---:|']
     for e in engines:
-        rows = list(data[e]['rows'].values())
+        rows = [data[e]['rows'][i] for i in ids]
         ok = [r for r in rows if r['ok']]
         ms = [r['ms'] for r in ok]
         lines.append(f"| {e} | {data[e]['version'] or '-'} | {len(ok)} | {len(rows) - len(ok)} | "
                      f"{pct(ms, 50):.1f} | {pct(ms, 95):.1f} |")
-    errs = {e: collections.Counter(r['error'] for r in data[e]['rows'].values() if not r['ok']) for e in engines}
+    errs = {e: collections.Counter(data[e]['rows'][i]['error'] for i in ids if not data[e]['rows'][i]['ok'])
+            for e in engines}
     for e, c in errs.items():
         if c:
             lines.append(f'\n{e} errors: ' + ', '.join(f'{k} x{v}' for k, v in c.most_common(3)))
@@ -99,9 +144,17 @@ def main():
                      f"{st.median(r['duration_s'] for r in rs) / 60:.1f} | {st.median(speed):.1f} | "
                      f"{st.median(dur_ratio):.3f} | {st.median(dist_ratio):.3f} |")
     lines += ['', 'Ratios above 1 mean slower or longer than the other engines on the same trip.', '',
-              '## Turns and instructions per 10 km', '',
-              '| Engine | Steps | Lefts | Rights | Straight | U-turns | Roundabouts | Ramps |', '|---|---:|---:|---:|---:|---:|---:|---:|']
+              '## Turns found from the route shape (same method for every engine), per 10 km', '',
+              '| Engine | Lefts | Rights | U-turns |', '|---|---:|---:|---:|']
     for e in engines:
+        rs = [data[e]['rows'][i] for i in both]
+        km = sum(r['distance_m'] for r in rs) / 10000
+        t = [geo_turns(r['geometry']) for r in rs]
+        lines.append(f"| {e} | {sum(x['left'] for x in t) / km:.1f} | {sum(x['right'] for x in t) / km:.1f} | "
+                     f"{sum(x['uturn'] for x in t) / km:.2f} |")
+    lines += ['', '## Instructions per 10 km (engines that report an instruction list)', '',
+              '| Engine | Steps | Lefts | Rights | Straight | U-turns | Roundabouts | Ramps |', '|---|---:|---:|---:|---:|---:|---:|---:|']
+    for e in instr:
         rs = [data[e]['rows'][i] for i in both]
         km = sum(r['distance_m'] for r in rs) / 10000
         cell = lambda k: f"{sum(r[k] for r in rs) / km:.1f}"
@@ -110,7 +163,7 @@ def main():
     lines += ['', '## Instruction detail (share of steps)', '',
               '| Engine | Has street name | Has instruction text | Steps with lane data | Roundabouts with exit number |',
               '|---|---:|---:|---:|---:|']
-    for e in engines:
+    for e in instr:
         rs = [data[e]['rows'][i] for i in both]
         steps = sum(r['steps'] for r in rs) or 1
         rb = sum(r['roundabouts'] for r in rs) or 1
