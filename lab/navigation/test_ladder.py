@@ -95,6 +95,25 @@ class LadderTest(unittest.TestCase):
         res = self.run_case(row('rung1-00', detour(), 1060, 150), refs)
         self.assertIn('different roads', ' '.join(res['results']['drivemate'][0]['fails']))
 
+    def test_different_roads_are_fine_when_as_good_by_the_neutral_model(self):
+        north = [O, [53.4084, -2.1590], [53.4084, -2.1550], D]
+        refs = {e: row('rung1-00', straight(), 400, 60) for e in ladder.REFERENCES}
+        q = {e: {'rung1-00': {'uturns': 0, 'service_m': 0, 'ref_s': 70.0}} for e in ladder.REFERENCES}
+        q['drivemate'] = {'rung1-00': {'uturns': 0, 'service_m': 0, 'ref_s': 68.0}}
+        res = self.run_with_diag(row('rung1-00', north, 425, 61), refs, {'rules': {}, 'quality': q})
+        r = res['results']['drivemate'][0]
+        self.assertEqual(r['fails'], [])
+        self.assertTrue(r['values']['equal_quality'])
+        # slower by the neutral model: still a fault
+        q['drivemate']['rung1-00']['ref_s'] = 80.0
+        res = self.run_with_diag(row('rung1-00', north, 425, 61), refs, {'rules': {}, 'quality': q})
+        self.assertIn('different roads', ' '.join(res['results']['drivemate'][0]['fails']))
+        # an illegal route is never rescued by it
+        q['drivemate']['rung1-00']['ref_s'] = 60.0
+        res = self.run_with_diag(row('rung1-00', north, 425, 61), refs,
+                                 {'rules': {'drivemate': {'rung1-00': [{'kind': 'wrong way', 'at': [53.4, -2.1]}]}}, 'quality': q})
+        self.assertIn('road rule', ' '.join(res['results']['drivemate'][0]['fails']))
+
     def test_service_shortcut_and_uturn_from_driven_roads(self):
         refs = {e: row('rung1-00', straight(), 400, 60) for e in ladder.REFERENCES}
         q = {e: {'rung1-00': {'uturns': 0, 'service_m': 0}} for e in ladder.REFERENCES}

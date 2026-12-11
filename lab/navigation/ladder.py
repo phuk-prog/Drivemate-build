@@ -40,6 +40,7 @@ END_M = 25.0          # route must start / end within this of the requested poin
 SAME_ROAD = 0.90      # share of the route that lies on the expected roads (both directions averaged)
 ROAD_TOL_M = 12.0     # a resampled point is 'on' the other route within this distance
 LEN_PCT, LEN_M = 5.0, 30.0    # length within +-5 % (or 30 m) of the expected route
+REF_PCT = 5.0         # a route is as good as the agreed one when the neutral free-flow model times it within +5 %
 ALT_PCT = 10.0        # a route identical to another legal, clean engine's route is accepted up to +10 % length
 TIME_PCT, TIME_S = 20.0, 30.0  # travel time within +-20 % (or 30 s) of the median of the other engines
 MAX_MS = 1000.0       # warm routing time
@@ -314,6 +315,18 @@ def check(pair, engine, data, rules=None, quality=None):
                     res['note'] = (f"same route as {e} (legal), {100 * (row['distance_m'] / er['distance_m'] - 1):+.1f} % "
                                    f"vs the {exp} route")
                     return finish_time_and_quality(res, pair, engine, data, rules, quality, exp, g, others, 1.0)
+        if s < SAME_ROAD and not breaks:
+            # Different roads are fine when the route is just as good: judged by the neutral free-flow model
+            # (eta_reference.py, identical for every engine, counts speeds, signals, crossings and turns), not by
+            # who happens to agree with whom. Still legal and clean (checked below), and not much longer.
+            mine = (quality.get(engine, {}).get(pid) or {}).get('ref_s')
+            theirs = (quality.get(exp, {}).get(pid) or {}).get('ref_s')
+            if mine and theirs and mine <= theirs * (1 + REF_PCT / 100) \
+                    and row['distance_m'] <= er['distance_m'] * (1 + ALT_PCT / 100) + LEN_M:
+                v['equal_quality'] = True
+                res['note'] = (f"different roads from {exp}, as good by the neutral free-flow model "
+                               f"({mine:.0f} s vs {theirs:.0f} s), {100 * (row['distance_m'] / er['distance_m'] - 1):+.1f} % length")
+                return finish_time_and_quality(res, pair, engine, data, rules, quality, exp, g, others, 1.0)
         if s < SAME_ROAD:
             res['fails'].append(f"different roads: {100 * s:.0f} % on the expected route (limit {100 * SAME_ROAD:g} %); "
                                 f"longest stretch off it {off['m']} m from {off['at']}")

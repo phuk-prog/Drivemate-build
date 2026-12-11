@@ -19,6 +19,8 @@ from pathlib import Path
 
 import osmium
 
+import eta_reference
+
 import ladder
 
 CAR_HIGHWAYS = {'motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'primary_link', 'secondary',
@@ -238,13 +240,17 @@ def run(pbf, results, rung):
     data = ladder.load(results)
     pairs = [p for p in json.loads(Path(results, 'pairs.json').read_text()) if p.get('band') == f'rung{rung}']
     out = {'rules': {}, 'quality': {}, 'differences': {}}
+    ref_index = reference_index(pbf)
     for e in data:
         out['rules'][e], out['quality'][e] = {}, {}
         for p in pairs:
             row = data[e]['rows'].get(p['id'])
             if row and row.get('ok') and row.get('geometry'):
                 probs, _ = net.problems(row['geometry'])
-                out['quality'][e][p['id']] = net.info
+                out['quality'][e][p['id']] = dict(net.info)
+                ref = eta_reference.reference_seconds(row['geometry'], ref_index)
+                if ref:
+                    out['quality'][e][p['id']]['ref_s'] = round(ref, 1)
                 if probs:
                     out['rules'][e][p['id']] = probs
     if 'drivemate' in data:
@@ -292,6 +298,28 @@ def to_markdown(d, rung):
         for w in x['only_expected']:
             out.append(f"  - only expected: way {w['way']} ({fmt_tags(w['tags'])})")
     return '\n'.join(out)
+
+
+
+def reference_index(pbf):
+    """Free-flow reference index (eta_reference.py) read with pyosmium, so no osmium command line is needed."""
+    idx = eta_reference.WaysIndex()
+
+    class Handler(osmium.SimpleHandler):
+        def node(self, n):
+            kind = eta_reference.node_kind({t.k: t.v for t in n.tags})
+            if kind:
+                idx.add_node(n.location.lat, n.location.lon, kind)
+
+        def way(self, w):
+            tags = {t.k: t.v for t in w.tags}
+            if tags.get('highway') in eta_reference.ROUTABLE:
+                try:
+                    idx.add_way([(n.lat, n.lon) for n in w.nodes], tags)
+                except osmium.InvalidLocationError:
+                    pass
+    Handler().apply_file(str(pbf), locations=True)
+    return idx
 
 
 def main(argv=None):

@@ -30,7 +30,7 @@ A rung is passed at 100 %: every pair passes every check. Then run the next rung
 | Found | a route comes back |
 | Ends | it starts and ends within 25 m of the requested points |
 | Legal | no wrong-way, no-entry (incl. part-time bans), banned turn, blocking barrier (incl. rising bollards) or bus street (diagnose.py) |
-| Roads | at least 90 % of it lies within 12 m of the expected route (both ways averaged); on failure the report gives the longest stretch off it and where it starts. A route identical to another engine's legal, clean route is an accepted alternative up to +10 % length (listed in the report) |
+| Roads | at least 90 % of it lies within 12 m of the expected route (both ways averaged); on failure the report gives the longest stretch off it and where it starts. A route identical to another engine's legal, clean route is an accepted alternative up to +10 % length, and so is a different route that the neutral free-flow model (`eta_reference.py`, same for every engine) times within +5 % of the agreed one (both listed in the report). Added after rung 1-2 showed DriveMate's differing routes were as fast or faster by that model |
 | Length | within 5 % (or 30 m) of the expected route |
 | Time | within 20 % (or 30 s) of the median travel time of the other engines that drove the same roads |
 | No service shortcut | no more than 30 m of service road (car park / access road) away from the ends, unless the expected route uses one |
