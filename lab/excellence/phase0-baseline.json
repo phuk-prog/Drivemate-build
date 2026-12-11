@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "status": "diagnostic_evidence_only",
+  "sources": {
+    "apk": "08f9bfe7a22d1397d7a8ff2ae97122b78d92f5e4",
+    "build": "fa9352ded9ceb62c14debdbbbb2e86f4f11b4889",
+    "map": "0f5ad48738c37a0d9449e4f20b6b9ff6135a3ec9"
+  },
+  "source_differences": [
+    "DmTileEngine.java",
+    "RoadUsePenalty.java (build only)",
+    "RouteDelays.java (build only)"
+  ],
+  "evidence": [
+    {
+      "run": 48855505978,
+      "metric": "ladder rung 1",
+      "passed": 10,
+      "total": 10,
+      "head_sha": "c74cb192e4ea35684e6309e258f2281d89ce4e93"
+    },
+    {
+      "run": 48855509325,
+      "metric": "ladder rung 2",
+      "passed": 20,
+      "total": 20,
+      "head_sha": "c74cb192e4ea35684e6309e258f2281d89ce4e93"
+    },
+    {
+      "run": 48855513128,
+      "metric": "ladder rung 3",
+      "passed": 30,
+      "total": 30,
+      "head_sha": "c74cb192e4ea35684e6309e258f2281d89ce4e93"
+    },
+    {
+      "run": 48855516204,
+      "metric": "ladder rung 4",
+      "passed": 49,
+      "total": 50,
+      "failed_case": "rung4-28",
+      "head_sha": "c74cb192e4ea35684e6309e258f2281d89ce4e93"
+    },
+    {
+      "run": 48859023837,
+      "metric": "emulator time to first roads",
+      "value": 1264,
+      "unit": "ms",
+      "scope": "map setup to roads; not app startup",
+      "head_sha": "8e45f36b681a88ad4b91b423950c89c24f315542"
+    }
+  ],
+  "blockers": [
+    "Future product validation: independent route truth and failed rung4-28; do not reclassify the diagnostic case",
+    "Full bit-identical host toolchain not asserted; record actual runner/SDK/image identity and rerun on changes",
+    "Actual 65 internal criteria require full raw matrix evidence; external physical battery/real-road evidence separate"
+  ],
+  "source_blob_sha": {
+    "build": {
+      "DmTileEngine": "901da8f767c14f15c4f894e19c399eddb43c3100",
+      "RoadUsePenalty": "fc09026431c337595183a690a3d365a496145a72",
+      "RouteDelays": "fdec2644890199c82a2d843b22a49afd683cc4d3"
+    },
+    "apk": {
+      "DmTileEngine": "a55eaec98709324cb4632be55739a09591d1e3cb"
+    }
+  },
+  "fresh_diagnostic": {
+    "run": 48873959456,
+    "head_sha": "d26eafc2c548c12b262890cc3648495b9db75637",
+    "artifact_id": 16569812199,
+    "artifact_sha256": "b609071caf32074a4ab4419f2e698069684e7aa04a5c5d02e09681f41e4c6ee6",
+    "scope": "Stockport rung 4, host/JVM diagnostic, no road validation",
+    "unit_tests": {
+      "passed": 46,
+      "total": 46
+    },
+    "ladder": {
+      "drivemate": {
+        "passed": 49,
+        "total": 50
+      },
+      "osrm": {
+        "passed": 45,
+        "total": 50
+      },
+      "valhalla": {
+        "passed": 38,
+        "total": 50
+      },
+      "graphhopper": {
+        "passed": 37,
+        "total": 50
+      }
+    },
+    "failure": {
+      "id": "rung4-28",
+      "road_overlap_fraction": 0.48,
+      "route_m": 5101,
+      "reference_m": 3919,
+      "acceptance": "failed; not corrected or approved"
+    },
+    "artifact_audit_run": 48875221924,
+    "artifact_integrity": "verified archive bytes and raw result hashes"
+  },
+  "scope": "Owner-directed public Drivemate-build only; private APK variant historical, not a required comparison",
+  "pinned_repeat": {
+    "run": 48875498530,
+    "head_sha": "4add5b4e6e1e88715195158b879add676cf70d65",
+    "workflow": "success",
+    "map_clip": "verified",
+    "pairs": "verified",
+    "graphhopper_binary_and_config": "verified",
+    "unit_tests": {
+      "passed": 46,
+      "total": 46
+    },
+    "ladder": {
+      "passed": 49,
+      "total": 50
+    },
+    "failed_case": "rung4-28"
+  },
+  "phase0_contract": {
+    "features": 41,
+    "internal_criteria": 65,
+    "external_criteria": 1,
+    "profiles": [
+      "aosp-api29",
+      "aosp-api35"
+    ],
+    "status": "implemented_pending_exact_head_acceptance",
+    "thresholds": "internal design budgets, not empirical competitor calibration"
+  }
+}
