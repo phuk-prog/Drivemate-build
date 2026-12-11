@@ -1,0 +1,19 @@
+name: Excellence Phase 0 checks
+on:
+  pull_request:
+    paths:
+      - 'lab/excellence/**'
+      - '.github/workflows/excellence-phase0.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Test evidence gate
+        run: python3 -m unittest discover -s lab/excellence -p 'test_*.py' -v
+      - name: Check target registry
+        run: python3 lab/excellence/check_registry.py

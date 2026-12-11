@@ -10,12 +10,18 @@ SHA = re.compile(r"^[0-9a-f]{40}$")
 DIGEST = re.compile(r"^[0-9a-f]{64}$")
 OPS = {"lte": lambda a,b:a<=b, "lt":lambda a,b:a<b, "gte":lambda a,b:a>=b, "eq":lambda a,b:a==b}
 
+def expected_metrics(targets):
+    return [m for f in targets.get("features",[]) for m in f.get("metrics",[])] + targets.get("cross_cutting",[])
+
 def validate(targets, report):
     errors, below = [], []
     def require(ok, msg):
         if not ok: errors.append(msg)
     require(targets.get("schema")==1, "target schema")
     require(report.get("schema")==1, "report schema")
+    require(bool(expected_metrics(targets)), "no target metrics")
+    if targets.get("status")=="approved":
+        require(all(f.get("scope") in ("applicable","not_applicable") for f in targets.get("features",[])), "unresolved feature scope")
     require(bool(SHA.fullmatch(str(report.get("commit","")))), "commit SHA missing/invalid")
     require(bool(DIGEST.fullmatch(str(report.get("dataset_sha256","")))), "dataset checksum missing/invalid")
     for key in ("engine_version","device","network_profile","profile","run_id"):
@@ -24,13 +30,14 @@ def validate(targets, report):
     require(report.get("execution_success") is True, "execution failed or not confirmed")
     expected = {}
     for f in targets.get("features",[]):
-        if f.get("scope")!="applicable_pending_review": continue
+        if f.get("scope") not in ("applicable_pending_review","applicable"): continue
         for m in f["metrics"]:
             require(m["id"] not in expected, "duplicate target "+m["id"])
             expected[m["id"]]=m
     for m in targets.get("cross_cutting",[]):
         require(m["id"] not in expected, "duplicate target "+m["id"])
         expected[m["id"]]=m
+    require(bool(expected), "no applicable target metrics")
     rows = report.get("metrics",[])
     require(isinstance(rows,list), "metrics must be list")
     if not isinstance(rows,list): rows=[]
@@ -53,7 +60,7 @@ def validate(targets, report):
         if type(v) not in (float,int) or not math.isfinite(v) or v<0:
             errors.append("invalid value "+k); continue
         if m["unit"]=="fraction" and v>1: errors.append("fraction out of range "+k); continue
-        if r.get("failures",0) or r.get("timeouts",0): below.append(k+": execution failures/timeouts")
+        if r.get("failures") or r.get("timeouts"): below.append(k+": execution failures/timeouts")
         if not OPS[m["op"]](v,m["target"]): below.append(k)
     errors.extend("missing metric "+k for k in sorted(set(expected)-seen))
     return {"integrity":"invalid" if errors else "valid","quality":"unverified" if errors or targets.get("status")!="approved" else ("below_excellent" if below else "excellent"),"errors":errors,"below":below}

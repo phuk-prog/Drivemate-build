@@ -4,7 +4,7 @@ from excellence_gate import validate
 
 class GateTest(unittest.TestCase):
     def setUp(self):
-        self.t={"schema":1,"status":"approved","profile":"test","features":[{"scope":"applicable_pending_review","metrics":[{"id":"a","unit":"ms","op":"lte","target":10,"statistic":"p95","min_samples":100}]}]}
+        self.t={"schema":1,"status":"approved","profile":"test","features":[{"scope":"applicable","metrics":[{"id":"a","unit":"ms","op":"lte","target":10,"statistic":"p95","min_samples":100}]}]}
         self.r={"schema":1,"commit":"a"*40,"dataset_sha256":"b"*64,"engine_version":"1","device":"test","network_profile":"test","profile":"test","run_id":"1","execution_success":True,"metrics":[{"id":"a","unit":"ms","statistic":"p95","samples":100,"failures":0,"timeouts":0,"value":9}]}
     def test_pass(self):
         self.assertEqual(validate(self.t,self.r)["quality"],"excellent")
@@ -27,4 +27,11 @@ class GateTest(unittest.TestCase):
     def test_proposed_cannot_pass(self):
         self.t["status"]="proposed_pending_calibration"
         self.assertEqual(validate(self.t,self.r)["quality"],"unverified")
+    def test_empty_targets(self):
+        self.t["features"]=[]
+        self.r["metrics"]=[]
+        self.assertEqual(validate(self.t,self.r)["integrity"],"invalid")
+    def test_unresolved_scope(self):
+        self.t["features"][0]["scope"]="applicable_pending_review"
+        self.assertEqual(validate(self.t,self.r)["integrity"],"invalid")
 if __name__=="__main__": unittest.main()
