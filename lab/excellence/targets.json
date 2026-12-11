@@ -1,0 +1,1140 @@
+{
+  "schema": 1,
+  "status": "approved",
+  "features": [
+    {
+      "id": "route-online",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "route-online.route_display_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 500,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Pinned mock network routing requests; normal and adverse network profiles",
+          "oracle": "independent valid route and display-ready event",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "route-online.valid_route_success",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.999,
+          "statistic": "rate",
+          "min_samples": 2707,
+          "fixture": "Pinned mock network routing requests; normal and adverse network profiles",
+          "oracle": "independent valid route and display-ready event",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance.",
+          "confidence": "wilson_one_sided_95"
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "route-offline",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "route-offline.warm_local_engine_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 50,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Pinned Stockport legal and adversarial graph corpus; airplane mode",
+          "oracle": "independent graph oracle with direction, restrictions and endpoint assertions",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "route-offline.local_route_display_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 500,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Pinned Stockport legal and adversarial graph corpus; airplane mode",
+          "oracle": "independent graph oracle with direction, restrictions and endpoint assertions",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "route-offline.valid_route_success",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.999,
+          "statistic": "rate",
+          "min_samples": 2707,
+          "fixture": "Pinned Stockport legal and adversarial graph corpus; airplane mode",
+          "oracle": "independent graph oracle with direction, restrictions and endpoint assertions",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance.",
+          "confidence": "wilson_one_sided_95"
+        },
+        {
+          "id": "route-offline.known_illegal_routes",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Pinned Stockport legal and adversarial graph corpus; airplane mode",
+          "oracle": "independent graph oracle with direction, restrictions and endpoint assertions",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "route-national",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "route-national.cross_pack_success",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.999,
+          "statistic": "rate",
+          "min_samples": 2707,
+          "fixture": "Versioned multi-pack boundary and disconnected network fixture",
+          "oracle": "independent graph connectivity and legality oracle",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance.",
+          "confidence": "wilson_one_sided_95"
+        },
+        {
+          "id": "route-national.long_route_display_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 2000,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Versioned multi-pack boundary and disconnected network fixture",
+          "oracle": "independent graph connectivity and legality oracle",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "reroute",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "reroute.confirmed_deviation_to_guidance_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 2500,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Scripted wrong-way, deviation, legitimate on-route replay",
+          "oracle": "known ground-truth deviation and valid recalculated route",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "reroute.success",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.999,
+          "statistic": "rate",
+          "min_samples": 2707,
+          "fixture": "Scripted wrong-way, deviation, legitimate on-route replay",
+          "oracle": "known ground-truth deviation and valid recalculated route",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance.",
+          "confidence": "wilson_one_sided_95"
+        },
+        {
+          "id": "reroute.false_reroute",
+          "unit": "fraction",
+          "op": "lt",
+          "target": 0.001,
+          "statistic": "rate",
+          "min_samples": 2707,
+          "fixture": "Scripted wrong-way, deviation, legitimate on-route replay",
+          "oracle": "known ground-truth deviation and valid recalculated route",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance.",
+          "confidence": "wilson_one_sided_95"
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "route-alternatives",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "route-alternatives.alternatives_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 2000,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Pinned graph with equal-cost, blocked and diverse alternatives",
+          "oracle": "independent route constraints and diversity oracle",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "route-alternatives.valid_alternatives",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Pinned graph with equal-cost, blocked and diverse alternatives",
+          "oracle": "independent route constraints and diversity oracle",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "route-preferences",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "route-preferences.mandatory_restriction_compliance",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Directed restriction and preference corpus",
+          "oracle": "explicit hard restriction and preference assertions",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "route-multistop",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "route-multistop.stop_progression_correct",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Scripted stop/skip/arrive scenarios",
+          "oracle": "known stop order and state transition oracle",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "route-vehicle",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "route-vehicle.supported_restriction_compliance",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Supported vehicle restriction fixtures; unsupported vehicles refuse",
+          "oracle": "independent signed fixture constraints",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "eta",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "eta.absolute_percent_error.p50",
+          "unit": "fraction",
+          "op": "lte",
+          "target": 0.05,
+          "statistic": "p50",
+          "min_samples": 100,
+          "fixture": "Synthetic ground-truth traversal durations, no real-road claim",
+          "oracle": "absolute predicted minus known fixture duration divided by known nonzero duration",
+          "observation": "One numeric observation per independent named case measured against the fixture oracle.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "eta.absolute_percent_error.p95",
+          "unit": "fraction",
+          "op": "lte",
+          "target": 0.15,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Synthetic ground-truth traversal durations, no real-road claim",
+          "oracle": "absolute predicted minus known fixture duration divided by known nonzero duration",
+          "observation": "One numeric observation per independent named case measured against the fixture oracle.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "gps-filter",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "gps-filter.open_sky_error_m",
+          "unit": "m",
+          "op": "lte",
+          "target": 5,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Synthetic replay with known true coordinates and controlled open-sky/urban noise",
+          "oracle": "geodesic error to reference coordinate",
+          "observation": "One numeric observation per independent named case measured against the fixture oracle.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "gps-filter.urban_error_m",
+          "unit": "m",
+          "op": "lte",
+          "target": 15,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Synthetic replay with known true coordinates and controlled open-sky/urban noise",
+          "oracle": "geodesic error to reference coordinate",
+          "observation": "One numeric observation per independent named case measured against the fixture oracle.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "heading",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "heading.moving_heading_error_deg",
+          "unit": "deg",
+          "op": "lte",
+          "target": 5,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Scripted known moving bearing and heading noise",
+          "oracle": "smallest circular bearing error",
+          "observation": "One numeric observation per independent named case measured against the fixture oracle.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "dead-reckoning",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "dead-reckoning.recovery_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 2000,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Scripted GNSS outage and recovery; on-route and off-route",
+          "oracle": "known recovery time and absence of spurious reroute",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "dead-reckoning.false_reroutes_on_route_outage",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Scripted GNSS outage and recovery; on-route and off-route",
+          "oracle": "known recovery time and absence of spurious reroute",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "map-matching",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "map-matching.correct_road",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.995,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Annotated directed road and parallel-road replay",
+          "oracle": "known road ID, level and legal direction",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance.",
+          "confidence": "wilson_one_sided_95"
+        },
+        {
+          "id": "map-matching.processing_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 50,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Annotated directed road and parallel-road replay",
+          "oracle": "known road ID, level and legal direction",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "marker-motion",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "marker-motion.fix_to_display_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 250,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Scripted location fixes at known timestamps",
+          "oracle": "first presented frame containing current fix",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "speed-limits",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "speed-limits.verified_accuracy",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.99,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Pinned annotated speed-limit fixture including unknown values",
+          "oracle": "expected legal fixture limit or explicit unknown",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance.",
+          "confidence": "wilson_one_sided_95"
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "speed-changes",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "speed-changes.confirmed_transition_display_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 500,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Scripted limit transitions with known boundary",
+          "oracle": "first frame presenting confirmed expected limit",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "enforcement",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "enforcement.verified_alert_correctness",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Synthetic and explicitly lawful unavailable-alert scenarios",
+          "oracle": "fixture expected alert or suppression; no actual enforcement-location claim",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "lanes",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "lanes.verified_lane_correctness",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.995,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Annotated junction lane fixture with ambiguous lanes",
+          "oracle": "expected allowed lane and safe uncertainty behavior",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance.",
+          "confidence": "wilson_one_sided_95"
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "junctions",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "junctions.verified_roundabout_correctness",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Annotated roundabouts and turn geometry",
+          "oracle": "expected maneuver/exit number from independent fixture",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "junctions.manoeuvre_correctness",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.999,
+          "statistic": "rate",
+          "min_samples": 2707,
+          "fixture": "Annotated roundabouts and turn geometry",
+          "oracle": "expected maneuver/exit number from independent fixture",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance.",
+          "confidence": "wilson_one_sided_95"
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "traffic",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "traffic.received_update_processing_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 1000,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Synthetic licensed/consented mock updates and closed-road fixture",
+          "oracle": "processed update and hard closure compliance; live service remains blocked",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "traffic.confirmed_closure_compliance",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Synthetic licensed/consented mock updates and closed-road fixture",
+          "oracle": "processed update and hard closure compliance; live service remains blocked",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "voice",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "voice.trigger_to_audible_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 200,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Scripted maneuver and speech callback/audio fake including interruption",
+          "oracle": "trigger to first verified audible/fake audio boundary; no obsolete instructions",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "voice.obsolete_instructions",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Scripted maneuver and speech callback/audio fake including interruption",
+          "oracle": "trigger to first verified audible/fake audio boundary; no obsolete instructions",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "map-engine",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "map-engine.presented_deadline_miss_fraction",
+          "unit": "fraction",
+          "op": "lt",
+          "target": 0.01,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Deterministic camera/zoom/route replay at fixed refresh",
+          "oracle": "frame presentation timestamps and expected deadline/freeze",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance.",
+          "confidence": "wilson_one_sided_95"
+        },
+        {
+          "id": "map-engine.frozen_frames",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Deterministic camera/zoom/route replay at fixed refresh",
+          "oracle": "frame presentation timestamps and expected deadline/freeze",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "map-style",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "map-style.verified_critical_visual_errors",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Golden home/preview/navigation screenshots across themes",
+          "oracle": "independent critical visual checklist",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "street-names",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "street-names.verified_critical_label_errors",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Annotated map regions and zoom label visibility fixtures",
+          "oracle": "expected label identity/visibility; collisions prohibited",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "route-line",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "route-line.route_visibility_failures",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Golden route overlays across zoom, contrast and camera states",
+          "oracle": "independent visible route path and contrast checklist",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "buildings",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "buildings.verified_geometry_errors_in_fixture",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Pinned OSM-derived geometry fixture",
+          "oracle": "independent known geometry and projection tolerance",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "search",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "search.suggestions_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 200,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Versioned destination and typo query corpus",
+          "oracle": "expected ranked answer IDs; top-three match",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "search.top3_accuracy",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.98,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Versioned destination and typo query corpus",
+          "oracle": "expected ranked answer IDs; top-three match",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance.",
+          "confidence": "wilson_one_sided_95"
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "destinations",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "destinations.save_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 100,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Synthetic saved destinations clean-install and restart replay",
+          "oracle": "expected persisted record and explicit delete semantics",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "destinations.persistence",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Synthetic saved destinations clean-install and restart replay",
+          "oracle": "expected persisted record and explicit delete semantics",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "offline-maps",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "offline-maps.pack_integrity",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Pinned pack/update/corruption/rollback scenarios",
+          "oracle": "manifest integrity and atomic recovery oracle",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "background",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "background.resume_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 150,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Scripted lifecycle background/foreground/process recreation",
+          "oracle": "expected state and usable UI event",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "background.journey_state_loss",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Scripted lifecycle background/foreground/process recreation",
+          "oracle": "expected state and usable UI event",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "settings",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "settings.open_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 200,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Scripted open/change/restart settings actions",
+          "oracle": "expected usable controls and persisted values",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "settings.persistence",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000,
+          "fixture": "Scripted open/change/restart settings actions",
+          "oracle": "expected usable controls and persisted values",
+          "observation": "One binary result per eligible independent case; 1 means named event occurred, 0 otherwise.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "music",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "music.audio_focus_failures",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Fake media session/focus and interruption replay; no real account",
+          "oracle": "expected focus, duck and resume state",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "diagnostics",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "diagnostics.verified_report_privacy_failures",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Synthetic error log and redaction cases",
+          "oracle": "no raw location, credentials or unauthorized identifiers",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "accessibility",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "accessibility.essential_control_failures",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Home, preview and replay control inventory at font scales and talkback proxies",
+          "oracle": "expected labels, focus order, 48dp visibility",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "layouts",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "layouts.essential_control_clipping",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Portrait/landscape and large-text state screenshots",
+          "oracle": "expected essential controls visible and not clipped",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "android-auto",
+      "scope": "not_applicable",
+      "metrics": [],
+      "scope_reason": "Public app manifest has no Android Auto car app integration; no head-unit acceptance claim. Reopen if integration added."
+    },
+    {
+      "id": "extras",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "extras.unauthorised_recording_events",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Synthetic recording permission, consent, revoke and deletion replay; no live capture",
+          "oracle": "no unconsented recording, no retained data after explicit delete",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "extras.recording_deletion_failures",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Synthetic recording permission, consent, revoke and deletion replay; no live capture",
+          "oracle": "no unconsented recording, no retained data after explicit delete",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Manifest declares opt-in recording; consent/deletion explicitly tested."
+    },
+    {
+      "id": "telemetry",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "telemetry.unauthorised_outbound_events",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Mock network sink and opt-out/revocation replay; synthetic events only",
+          "oracle": "no unauthorized outbound telemetry or unredacted identifiers",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Verify absence of unauthorised outbound telemetry, even when feature is disabled or absent."
+    },
+    {
+      "id": "startup",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "startup.cold_usable_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 1000,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Clean process cold and resident warm starts; fixed pack and device profile",
+          "oracle": "launch request to usable home/map event",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        },
+        {
+          "id": "startup.warm_usable_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 300,
+          "statistic": "p95",
+          "min_samples": 100,
+          "fixture": "Clean process cold and resident warm starts; fixed pack and device profile",
+          "oracle": "launch request to usable home/map event",
+          "observation": "One elapsed monotonic milliseconds interval bounded by the named trigger and verified completion for each eligible case.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "supply-chain",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "supply-chain.mandatory_integrity_gate_failures",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Known valid and tampered dependencies, map and build provenance fixtures",
+          "oracle": "mandatory checks refuse invalid input",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    },
+    {
+      "id": "privacy",
+      "scope": "applicable",
+      "metrics": [
+        {
+          "id": "privacy.unauthorised_location_disclosures",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 50,
+          "fixture": "Permission, location sharing, deletion and revocation replay; synthetic data only",
+          "oracle": "no unauthorised location disclosure",
+          "observation": "One binary named violation indicator per distinct case; sum violations.",
+          "target_basis": "Internal engineering budget or finite-corpus safety invariant, not measured competitor performance."
+        }
+      ],
+      "scope_reason": "Existing programme feature; safe refusal/disabled mode is measured where live functionality is not authorised."
+    }
+  ],
+  "cross_cutting": [
+    {
+      "id": "resources.memory_mb",
+      "unit": "MB",
+      "op": "lte",
+      "target": 250,
+      "statistic": "p95",
+      "min_samples": 100,
+      "fixture": "Identical scripted emulator journey and resource sampling or controlled external reference when specified.",
+      "oracle": "Independent host/Android observation; named metric and exact sample denominator.",
+      "observation": "One numeric named observation per independent session.",
+      "target_basis": "Existing internal design budget; emulator values are not physical device claims."
+    },
+    {
+      "id": "resources.retained_growth",
+      "unit": "fraction",
+      "op": "lte",
+      "target": 0.05,
+      "statistic": "p95",
+      "min_samples": 100,
+      "fixture": "Identical scripted emulator journey and resource sampling or controlled external reference when specified.",
+      "oracle": "Independent host/Android observation; named metric and exact sample denominator.",
+      "observation": "One numeric named observation per independent session.",
+      "target_basis": "Existing internal design budget; emulator values are not physical device claims."
+    },
+    {
+      "id": "resources.screen_on_battery_per_hour",
+      "unit": "fraction/h",
+      "op": "lte",
+      "target": 0.1,
+      "statistic": "p95",
+      "min_samples": 100,
+      "fixture": "Identical scripted emulator journey and resource sampling or controlled external reference when specified.",
+      "oracle": "Independent host/Android observation; named metric and exact sample denominator.",
+      "observation": "One numeric named observation per independent session.",
+      "target_basis": "Existing internal design budget; emulator values are not physical device claims.",
+      "scope": "external_only",
+      "scope_reason": "Physical battery energy cannot be established from AOSP emulator; preserve as external evidence, no prototype hardware obligation."
+    },
+    {
+      "id": "reliability.crash_free",
+      "unit": "fraction",
+      "op": "gte",
+      "target": 0.9999,
+      "statistic": "rate",
+      "min_samples": 30000,
+      "fixture": "Identical scripted emulator journey and resource sampling or controlled external reference when specified.",
+      "oracle": "Independent host/Android observation; named metric and exact sample denominator.",
+      "observation": "Binary crash-free journey indicator per independent attempt.",
+      "target_basis": "Existing internal design budget; emulator values are not physical device claims.",
+      "confidence": "wilson_one_sided_95"
+    }
+  ],
+  "approval_scope": "Owner-directed internal engineering acceptance contract; not measured competitor parity, independent public release evidence, or proof of product Excellent. Thresholds are retained conservative design budgets; future changes require documented independent review and never retroactively bless failed runs.",
+  "profiles": {
+    "aosp-api29": {
+      "api": 29,
+      "system_image": "system-images;android-29;default;x86_64",
+      "abi": "x86_64",
+      "target": "default",
+      "device": "pixel_2",
+      "width_px": 1080,
+      "height_px": 1920,
+      "density_dpi": 420,
+      "font_scale": 1,
+      "refresh_hz": 60,
+      "network_profiles": [
+        "offline",
+        "controlled-local-network"
+      ],
+      "execution": "internal emulator only",
+      "report_network_profile": "scripted-offline-and-controlled-local-network"
+    },
+    "aosp-api35": {
+      "api": 35,
+      "system_image": "system-images;android-35;default;x86_64",
+      "abi": "x86_64",
+      "target": "default",
+      "device": "pixel_2",
+      "width_px": 1080,
+      "height_px": 1920,
+      "density_dpi": 420,
+      "font_scale": 1,
+      "refresh_hz": 60,
+      "network_profiles": [
+        "offline",
+        "controlled-local-network"
+      ],
+      "execution": "internal emulator only",
+      "report_network_profile": "scripted-offline-and-controlled-local-network"
+    }
+  },
+  "statistical_policy": "Nearest-rank p50/p95; rates are per independent eligible attempt, one-sided 95% Wilson bound for fractional targets, all-pass finite corpus for exact 100% requirements. Zero-event targets are finite fixture checks, not proof of zero population risk. A failure/timeout is never dropped or counted as success. No physical performance claim from emulators."
+}
