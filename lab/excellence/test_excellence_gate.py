@@ -31,6 +31,9 @@ class GateTest(unittest.TestCase):
         self.t["features"]=[]
         self.r["metrics"]=[]
         self.assertEqual(validate(self.t,self.r)["integrity"],"invalid")
+    def test_empty_applicable_feature(self):
+        self.t["features"].append({"id":"empty","scope":"applicable","metrics":[]})
+        self.assertEqual(validate(self.t,self.r)["integrity"],"invalid")
     def test_unresolved_scope(self):
         self.t["features"][0]["scope"]="applicable_pending_review"
         self.assertEqual(validate(self.t,self.r)["integrity"],"invalid")

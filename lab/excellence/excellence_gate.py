@@ -31,7 +31,8 @@ def validate(targets, report):
     expected = {}
     for f in targets.get("features",[]):
         if f.get("scope") not in ("applicable_pending_review","applicable"): continue
-        for m in f["metrics"]:
+        require(isinstance(f.get("metrics"),list) and bool(f["metrics"]), "applicable feature missing metrics: "+str(f.get("id","unknown")))
+        for m in f.get("metrics") or []:
             require(m["id"] not in expected, "duplicate target "+m["id"])
             expected[m["id"]]=m
     for m in targets.get("cross_cutting",[]):
