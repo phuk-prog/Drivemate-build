@@ -29,7 +29,7 @@ public class NavDiagTest {
         JSONArray cs = new JSONArray(new String(Files.readAllBytes(new File(cases).toPath()), StandardCharsets.UTF_8));
         for (int i = 0; i < cs.length(); i++) {
             JSONObject c = cs.getJSONObject(i);
-            try { one(c); } catch (Throwable t) { out.append("ERR ").append(c.optString("id")).append(' ').append(t).append('\n'); }
+            try { if (c.optBoolean("tags")) tags(c); else one(c); } catch (Throwable t) { out.append("ERR ").append(c.optString("id")).append(' ').append(t).append('\n'); }
         }
         File outDir = new File(outPath).getAbsoluteFile().getParentFile();
         Files.write(new File(outDir, "diag.txt").toPath(), out.toString().getBytes(StandardCharsets.UTF_8));
@@ -98,6 +98,47 @@ public class NavDiagTest {
         for (int j = 0; j < Math.min(ends.size(), 12); j++) {
             DmTileEngine.Node n = node(ends.get(j)); n.parse();
             out.append(String.format(Locale.ROOT, "e%d id=%d dist=%.0f outExits=%d%n", j, n.id, GeoMath.distance(d, n.point), n.eDst.length));
+        }
+    }
+
+
+    void tags(JSONObject c) throws Exception {
+        String id = c.getString("id");
+        GeoMath.Point o = pt(c.getJSONArray("o")), d = pt(c.getJSONArray("d"));
+        Method load = DmTileEngine.class.getDeclaredMethod("load", String.class); load.setAccessible(true);
+        Method nc = DmTileEngine.class.getDeclaredMethod("nearestCandidates", GeoMath.Point.class, Set.class, boolean.class, double.class, int.class, RoutePreferences.class);
+        nc.setAccessible(true);
+        DmTileEngine.Route r = engine.route(o, d);
+        out.append("=== TAGS ").append(id).append(" metres=").append(r.metres).append(" nodes=").append(r.nodeIds.size()).append('
+');
+        long prevWay = -1; double run = 0;
+        for (int i = 0; i < r.ways.size(); i++) {
+            long w = r.ways.get(i);
+            GeoMath.Point a = r.points.get(i), b = r.points.get(i + 1);
+            if (w != prevWay) {
+                if (prevWay != -1) out.append(String.format(Locale.ROOT, "   len=%.0f%n", run));
+                DmTileEngine.Tile t = (DmTileEngine.Tile) load.invoke(engine, DmTileEngine.key(a.lat, a.lon));
+                JSONObject tg = null; try { tg = t.roadTags(w); } catch (Exception e) { }
+                out.append("way ").append(w).append(' ').append(tg == null ? "?" : tg.toString()).append(String.format(Locale.ROOT, " at %.5f,%.5f", a.lat, a.lon));
+                prevWay = w; run = 0;
+            }
+            run += GeoMath.distance(a, b);
+        }
+        out.append(String.format(Locale.ROOT, "   len=%.0f%n", run));
+        for (int pass = 0; pass < 2; pass++) {
+            List<?> l = (List<?>) nc.invoke(engine, pass == 0 ? o : d, null, pass == 0, Double.NaN, 16, RoutePreferences.NONE);
+            out.append(pass == 0 ? "-- start cands
+" : "-- end cands
+");
+            for (int i = 0; i < l.size(); i++) {
+                DmTileEngine.Node n = node(l.get(i)); n.parse();
+                StringBuilder sb = new StringBuilder();
+                for (int k = 0; k < n.eWay.length; k++) {
+                    JSONObject tg = null; try { tg = ((DmTileEngine.Tile) load.invoke(engine, n.eCell[k])).roadTags(n.eWay[k]); } catch (Exception e) { }
+                    sb.append(' ').append(n.eWay[k]).append(tg == null ? "?" : tg.optString("highway") + "/" + tg.optString("access") + "/" + tg.optString("oneway") + "/" + tg.optString("service"));
+                }
+                out.append(String.format(Locale.ROOT, "c%d id=%d dist=%.0f ways:%s%n", i, n.id, GeoMath.distance(pass == 0 ? o : d, n.point), sb));
+            }
         }
     }
 
