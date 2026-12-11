@@ -12,7 +12,7 @@ import org.junit.Test;
  * DriveMate was the only engine cutting through a 30 mph car-park road and a bus street).
  *
  * Synthetic square, one tile: start node 1 and end node 2 are 210 m apart on way 10; the alternative goes
- * 1-3-4-2 (321 m, two right turns) on residential ways 11-13. Every way is timed at 48 km/h (30 mph).
+ * 1-3-4-2 (321 m, two right turns) on tertiary ways 11-13. Every way is timed at 48 km/h (30 mph).
  */
 public class RoadUsePenaltyTest {
     static final int LAT = 51_000_000, LON = 10_000;
@@ -62,12 +62,12 @@ public class RoadUsePenaltyTest {
     static Map<Long, JSONObject> square(JSONObject direct) throws Exception {
         Map<Long, JSONObject> t = new HashMap<>();
         t.put(10L, direct);
-        for (long w = 11; w <= 13; w++) t.put(w, tags("highway", "residential", "maxspeed", "30 mph"));
+        for (long w = 11; w <= 13; w++) t.put(w, tags("highway", "tertiary", "maxspeed", "30 mph"));
         return t;
     }
 
     @Test public void ordinaryStreetShortcutIsTaken() throws Exception {
-        DmTileEngine.Route r = engine(SQUARE, square(tags("highway", "residential", "maxspeed", "30 mph")))
+        DmTileEngine.Route r = engine(SQUARE, square(tags("highway", "tertiary", "maxspeed", "30 mph")))
                 .route(point(1), point(2));
         assertEquals(Collections.singletonList(10L), r.ways);
     }
@@ -84,8 +84,19 @@ public class RoadUsePenaltyTest {
         assertEquals(Arrays.asList(11L, 12L, 13L), r.ways);
     }
 
+    @Test public void sideStreetIsNotARatRunBetweenMainRoads() throws Exception {
+        // 210 m of residential searched at 25 km/h (30 s) still beats 321 m of 30 mph tertiary plus two right
+        // turns (24 s + 12 s), so a short side street is still taken...
+        DmTileEngine.Route r = engine(SQUARE, square(tags("highway", "residential", "maxspeed", "30 mph")))
+                .route(point(1), point(2));
+        assertEquals(Collections.singletonList(10L), r.ways);
+        // ...but a living street (10 km/h, 76 s) is not.
+        r = engine(SQUARE, square(tags("highway", "living_street", "maxspeed", "20 mph"))).route(point(1), point(2));
+        assertEquals(Arrays.asList(11L, 12L, 13L), r.ways);
+    }
+
     @Test public void busStreetOpenToCarsIsAnOrdinaryStreet() throws Exception {
-        DmTileEngine.Route r = engine(SQUARE, square(tags("highway", "unclassified", "bus", "designated", "motor_vehicle", "yes")))
+        DmTileEngine.Route r = engine(SQUARE, square(tags("highway", "tertiary", "bus", "designated", "motor_vehicle", "yes")))
                 .route(point(1), point(2));
         assertEquals(Collections.singletonList(10L), r.ways);
     }
@@ -101,7 +112,8 @@ public class RoadUsePenaltyTest {
 
     @Test public void profiles() {
         assertSame(RoadUsePenalty.NONE, RoadUsePenalty.profile(null));
-        assertSame(RoadUsePenalty.NONE, RoadUsePenalty.profile("residential", "", "", "", "", "", ""));
+        assertSame(RoadUsePenalty.NONE, RoadUsePenalty.profile("tertiary", "", "", "", "", "", ""));
+        assertEquals(3.6 / 25, RoadUsePenalty.profile("residential", "", "", "", "", "", "")[0], 1e-9);
         assertEquals(3.6 / 15, RoadUsePenalty.profile("service", "", "", "", "", "", "")[0], 1e-9);
         assertEquals(10.0, RoadUsePenalty.profile("primary", "", "designated", "", "", "", "")[1], 0);
         assertFalse(RoadUsePenalty.busStreet("designated", "", "permissive", "", "", ""));
