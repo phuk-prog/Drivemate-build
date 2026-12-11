@@ -338,7 +338,7 @@ public final class DmTileEngine {
      *  ACTIVE: parsed sections of the least recently used tiles are dropped (and rebuilt from their text if needed again) beyond this.
      *  HARD:   whole tiles (junction graphs too) are dropped beyond this, least recently used first.
      *  SOFT:   what is kept softly between calls, which the system may free earlier. */
-    static final long ACTIVE_BUDGET=56L<<20,HARD_BUDGET=96L<<20,SOFT_BUDGET=32L<<20;
+    static final long ACTIVE_BUDGET=80L<<20,HARD_BUDGET=104L<<20,SOFT_BUDGET=64L<<20;
     /** Measured on the emulator: about 0.7 to 1.2 KB of heap per junction; parsed sections 3.7 to 4.3 times their text. */
     static final int NODE_BYTES=900,PARSED_PERCENT=450,ROW_BYTES=400,ROAD_TAG_BYTES=96,PLACE_INDEX_PERCENT=150;
     private long activeBudget=ACTIVE_BUDGET,hardBudget=HARD_BUDGET,softBudget=SOFT_BUDGET,peakBytes;

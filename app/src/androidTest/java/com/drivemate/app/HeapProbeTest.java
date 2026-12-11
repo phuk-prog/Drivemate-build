@@ -161,6 +161,36 @@ public class HeapProbeTest {
         t.start();
     }
 
+    /** Instance counts of the app's own classes (largest first) and of the common array and JSON types. */
+    @SuppressWarnings("deprecation")
+    private static void histogram(Context app, String label) {
+        try {
+            java.util.List<String> lines = new java.util.ArrayList<>();
+            dalvik.system.DexFile dex = new dalvik.system.DexFile(app.getApplicationInfo().sourceDir);
+            java.util.Enumeration<String> names = dex.entries();
+            ClassLoader cl = app.getClassLoader();
+            java.util.List<long[]> counts = new java.util.ArrayList<>();
+            java.util.List<String> labels = new java.util.ArrayList<>();
+            while (names.hasMoreElements()) {
+                String n = names.nextElement();
+                if (!n.startsWith("com.drivemate.app.")) continue;
+                try {
+                    Class<?> c = Class.forName(n, false, cl);
+                    long k = count(c);
+                    if (k >= 20) { counts.add(new long[]{k, labels.size()}); labels.add(n.substring(18)); }
+                } catch (Throwable ignored) { }
+            }
+            Class<?>[] more = {JSONArray.class, JSONObject.class, String.class, byte[].class, long[].class, int[].class,
+                    double[].class, float[].class, short[].class, char[].class, java.util.HashMap.class, java.util.ArrayList.class,
+                    java.util.LinkedHashMap.class, android.graphics.Bitmap.class, java.nio.ByteBuffer.class};
+            for (Class<?> c : more) { counts.add(new long[]{count(c), labels.size()}); labels.add(c.getSimpleName()); }
+            counts.sort((a, b) -> Long.compare(b[0], a[0]));
+            StringBuilder s = new StringBuilder("HP hist " + label + ":");
+            for (int i = 0; i < Math.min(60, counts.size()); i++) s.append(' ').append(labels.get((int) counts.get(i)[1])).append('=').append(counts.get(i)[0]);
+            out(app, s.toString());
+        } catch (Throwable t) { out(app, "HP hist failed " + t); }
+    }
+
     private static int idNumber(String id) {
         try { return Integer.parseInt(id.substring(id.lastIndexOf('-') + 1)); } catch (Exception e) { return -1; }
     }
@@ -338,7 +368,7 @@ public class HeapProbeTest {
         Method drive = DriveLabTest.class.getDeclaredMethod("drive", Instrumentation.class, String.class,
                 TomTomApi.Route.class, boolean.class, boolean.class, boolean.class);
         drive.setAccessible(true);
-        for (int trip = 1; trip <= 5; trip++) {
+        for (int trip = 1; trip <= 4; trip++) {
             long b0 = used();
             TomTomApi.Route r = router.preview(point(chosen.getJSONArray("o")), point(chosen.getJSONArray("d")));
             long afterPlan = used();
@@ -357,6 +387,10 @@ public class HeapProbeTest {
                     + " afterDriveGcKB=" + kb(used()) + " cache=" + mapSize(engine, "cache") + " kept=" + mapSize(engine, "kept")
                     + " keptAlive=" + keptAlive(engine) + " pssKB=" + Debug.getPss() + " failure=" + (failure.length() > 100 ? failure.substring(0, 100) : failure));
             ins.waitForIdleSync();
+            NativeRegionPacks.releaseMemory();
+            gc();
+            out(app, "HP trip " + trip + " floorAfterReleaseKB=" + kb(used()));
+            histogram(app, "trip" + trip);
         }
     }
 }

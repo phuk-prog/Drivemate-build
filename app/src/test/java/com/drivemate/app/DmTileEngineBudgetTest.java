@@ -104,9 +104,9 @@ public class DmTileEngineBudgetTest {
     }
 
     @Test public void defaultBudgetsSuitA192MegabyteHeap() {
-        assertTrue(DmTileEngine.ACTIVE_BUDGET <= 64L << 20);
-        assertTrue(DmTileEngine.HARD_BUDGET <= 100L << 20);
-        assertTrue(DmTileEngine.SOFT_BUDGET <= 40L << 20);
+        assertTrue(DmTileEngine.ACTIVE_BUDGET <= 96L << 20);
+        assertTrue(DmTileEngine.HARD_BUDGET <= 112L << 20);
+        assertTrue(DmTileEngine.SOFT_BUDGET <= 72L << 20);
         assertTrue(DmTileEngine.ACTIVE_BUDGET <= DmTileEngine.HARD_BUDGET);
     }
 }

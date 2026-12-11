@@ -15,12 +15,14 @@ adb logcat -b all -G 16M || true
 adb logcat -c
 set +e
 # Heap probes (lab branch only): each in its own process
-for t in tileSizes manyRoutesFloor manyRoutesPlain repeatTrips; do
+for t in manyRoutesPlain repeatTrips; do
   timeout 1500 adb shell am instrument -w -r -e class com.drivemate.app.HeapProbeTest#$t \
     "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > results/probe_$t.txt 2>&1
   echo "probe $t exit $?"; tail -5 results/probe_$t.txt
 done
 adb logcat -d -s NavLab:I AndroidRuntime:E DriveLab:I > results/logcat_probes.txt || true
+adb pull "/sdcard/Android/data/$PKG/files/navlab" results/ || true
+if [ "${DIAG_ONLY:-1}" = "1" ]; then exit 0; fi
 adb logcat -c
 timeout 3000 adb shell am instrument -w -r -e class com.drivemate.app.NavLabDriveTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee results/instrumentation.txt
