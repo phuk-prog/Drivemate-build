@@ -1,8 +1,6 @@
 name: Excellence Phase 0 diagnostic baseline
 on:
   pull_request:
-    paths:
-      - '.github/workflows/excellence-baseline.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -141,6 +139,23 @@ jobs:
           # Preserve the integrity of derived observations; diagnostic only.
           sha256sum results/*.json > results/result-sha256.txt
           cat results/engine-images.txt results/input-sha256.txt results/graphhopper-sha256.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 lab/navigation/route_evidence.py results --expected 50 | tee results/evidence-audit.json
+      - name: Expanded diagnostic corpus (no acceptance promotion)
+        run: |
+          set -euo pipefail
+          mkdir -p results/extended
+          python3 lab/navigation/ladder.py pairs data/clip.osm.pbf 5 > results/extended/pairs.json
+          sha256sum results/extended/pairs.json > results/extended/pairs-sha256.txt
+          for e in osrm valhalla graphhopper; do
+            python3 lab/navigation/run_queries.py "$e" results/extended/pairs.json "results/extended/$e.json"
+          done
+          NAVLAB_FAULTS="" NAVLAB_PAIRS="$PWD/results/extended/pairs.json" NAVLAB_PACK="$PWD/app/src/main/assets/dmtiles-stockport" \
+            NAVLAB_OUT="$PWD/results/extended/drivemate.json" \
+            ./gradlew --no-daemon :app:testDebugUnitTest --tests '*NavLabRunnerTest.routeSharedPairs' -i > results/extended/runner.log 2>&1 || { tail -100 results/extended/runner.log; exit 1; }
+          python3 lab/navigation/diagnose.py data/clip.osm.pbf results/extended 5 --md results/extended/diagnose.md --json results/extended/diagnose.json > /dev/null
+          python3 lab/navigation/route_evidence.py results/extended --expected 1000 | tee results/extended/evidence-audit.json
+          python3 lab/navigation/ladder.py score results/extended 5 --md results/extended/ladder.md --json results/extended/ladder.json
+          cat results/extended/ladder.md >> "$GITHUB_STEP_SUMMARY"
       - name: Engine logs
         if: failure()
         run: |

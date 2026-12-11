@@ -1,9 +1,6 @@
 name: Excellence Phase 0 checks
 on:
   pull_request:
-    paths:
-      - 'lab/excellence/**'
-      - '.github/workflows/excellence-phase0.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +14,8 @@ jobs:
         run: python3 -m unittest discover -s lab/excellence -p 'test_*.py' -v
       - name: Check target registry
         run: python3 lab/excellence/check_registry.py
+      - name: Test diagnostic evidence completeness
+        run: python3 -m unittest discover -s lab/navigation -p 'test_route_evidence.py' -v
   emulator-profile:
     runs-on: ubuntu-latest
     timeout-minutes: 30
