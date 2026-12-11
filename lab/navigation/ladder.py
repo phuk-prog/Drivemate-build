@@ -156,6 +156,52 @@ def uturns(geometry):
 
 # ---------------------------------------------------------------- pairs
 
+CAR_DENY = {'no', 'private', 'agricultural', 'forestry', 'delivery', 'customers', 'permit', 'emergency', 'military',
+            'discouraged'}
+CAR_ALLOW = {'yes', 'permissive', 'destination', 'designated'}
+
+
+def car_can_use(tags):
+    """Roughly the pack builder's rule: the most specific access tag wins; unknown values and conditional bans exclude."""
+    if tags.get('area') == 'yes':
+        return False
+    ok = True
+    for key in ('access', 'vehicle', 'motor_vehicle', 'motorcar'):
+        v = tags.get(key)
+        if v is None:
+            continue
+        if v in CAR_DENY:
+            ok = False
+        elif v in CAR_ALLOW:
+            ok = True
+        else:
+            return False
+    return ok and not any(k.endswith(':conditional') and k.split(':')[0] in ('access', 'vehicle', 'motor_vehicle',
+                                                                              'motorcar', 'oneway') for k in tags)
+
+
+def largest_car_network(ways):
+    """Coordinates on the biggest set of car-usable ways that touch each other (a closed pocket is left out)."""
+    parent = {}
+
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for tags, coords in ways:
+        if tags.get('highway') and car_can_use(tags):
+            for c in coords[1:]:
+                parent[find(c)] = find(coords[0])
+    size = {}
+    for c in list(parent):
+        size[find(c)] = size.get(find(c), 0) + 1
+    if not size:
+        return set()
+    root = max(size, key=size.get)
+    return {c for c in parent if find(c) == root}
+
+
 def road_points(pbf, box):
     s, w, n, e = box
     with tempfile.TemporaryDirectory() as tmp:
@@ -172,23 +218,26 @@ def road_points(pbf, box):
             f = json.loads(line)
             g = f.get('geometry') or {}
             if g.get('type') == 'LineString':
-                ways.append((f.get('properties', {}).get('highway', ''),
+                ways.append((f.get('properties', {}),
                              [(round(lat, 6), round(lon, 6)) for lon, lat in g['coordinates']]))
+    network = largest_car_network(ways)
     use = {}
     for _, coords in ways:
         for k, c in enumerate(coords):
             use[c] = use.get(c, 0) + (2 if k in (0, len(coords) - 1) else 1)
-    out = set()
-    for hw, coords in ways:
-        if hw not in POINT_HIGHWAYS:
+    out, unreachable = set(), set()
+    for tags, coords in ways:
+        if tags.get('highway', '') not in POINT_HIGHWAYS:
             continue
         for c in coords[1:-1]:
             if use[c] == 1 and s <= c[0] <= n and w <= c[1] <= e:
                 out.add(c)
-    return sorted(out)
+                if c not in network:
+                    unreachable.add(c)
+    return sorted(out), unreachable
 
 
-def make_pairs(pts, rung):
+def make_pairs(pts, rung, unreachable=()):
     spec = RUNGS[rung]
     lo, hi = spec['crow']
     rng = random.Random(SEED + rung)
@@ -197,6 +246,10 @@ def make_pairs(pts, rung):
         tries += 1
         a, b = rng.choice(pts), rng.choice(pts)
         d = dist(a, b)
+        # A point cars cannot get to (inside a pocket closed to motor vehicles) cannot be served by any engine:
+        # the draw is skipped, the random sequence goes on, so pairs that were reachable keep their coordinates.
+        if a in unreachable or b in unreachable:
+            continue
         if lo <= d < hi and (a, b) not in seen:
             seen.add((a, b))
             # set 'pack' so DriveMate's lab runner (NavLabRunnerTest) routes them.
@@ -465,10 +518,10 @@ def main(argv=None):
     b.add_argument('--json')
     args = ap.parse_args(argv)
     if args.cmd == 'pairs':
-        pts = road_points(args.pbf, RUNGS[args.rung]['box'])
+        pts, unreachable = road_points(args.pbf, RUNGS[args.rung]['box'])
         if len(pts) < 50:
             raise SystemExit(f'too few road points: {len(pts)}')
-        json.dump(make_pairs(pts, args.rung), sys.stdout, indent=1)
+        json.dump(make_pairs(pts, args.rung, unreachable), sys.stdout, indent=1)
         print()
         return 0
     res = score(args.results, args.rung)

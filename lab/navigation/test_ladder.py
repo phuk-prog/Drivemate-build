@@ -123,6 +123,27 @@ class LadderTest(unittest.TestCase):
                                  {'rules': {'drivemate': {'rung1-00': [{'kind': 'wrong way', 'at': [53.4, -2.1]}]}}, 'quality': q})
         self.assertIn('road rule', ' '.join(res['results']['drivemate'][0]['fails']))
 
+    def test_pairs_skip_points_cars_cannot_reach(self):
+        main = [({'highway': 'residential'}, [(1.0, 1.0), (1.0, 1.1), (1.0, 1.2)]),
+                ({'highway': 'residential'}, [(1.0, 1.2), (1.0, 1.3)])]
+        pocket = [({'highway': 'residential'}, [(2.0, 2.0), (2.0, 2.1)]),
+                  ({'highway': 'unclassified', 'motor_vehicle': 'no'}, [(2.0, 2.1), (1.0, 1.3)])]   # only link: no cars
+        net = ladder.largest_car_network(main + pocket)
+        self.assertIn((1.0, 1.1), net)
+        self.assertNotIn((2.0, 2.0), net)
+        self.assertFalse(ladder.car_can_use({'highway': 'service', 'access': 'customers'}))
+        self.assertTrue(ladder.car_can_use({'highway': 'service', 'access': 'customers', 'motor_vehicle': 'yes'}))
+        self.assertFalse(ladder.car_can_use({'highway': 'residential', 'motor_vehicle:conditional': 'no @ (10:00-16:00)'}))
+        pts = [(53.40 + i * 0.002, -2.15) for i in range(12)]
+        bad = {pts[3], pts[7]}
+        pairs = ladder.make_pairs(pts, 1, bad)
+        for p in pairs:
+            self.assertNotIn(tuple(p['o']), bad)
+            self.assertNotIn(tuple(p['d']), bad)
+        # points that were reachable keep their draws: same sequence with and without an empty bad set
+        same = ladder.make_pairs(pts, 1)
+        self.assertEqual(len(pairs), len(same))
+
     def test_service_shortcut_and_uturn_from_driven_roads(self):
         refs = {e: row('rung1-00', straight(), 400, 60) for e in ladder.REFERENCES}
         q = {e: {'rung1-00': {'uturns': 0, 'service_m': 0}} for e in ladder.REFERENCES}
