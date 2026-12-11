@@ -38,3 +38,5 @@ Owner-directed public-only scope: 41 features reviewed, 40 applicable, Android A
 
 ## Failure learning: AOSP profile evidence collector
 Run 48877763498 at 35ba7c4 booted API 29 and 35 and collected screen/API/fingerprint/display evidence, then both scripts exited 127 before emulator-version/SDK/hash capture. The emulator runner uses an absolute SDK executable path; the script assumed bare emulator was on PATH. Repair uses the SDK path and reports errors; added permanent regression check. Re-run both exact-head jobs; do not reinterpret initial failures as passes.
+
+Repeat run 48878162641 booted both emulators but version introspection invoked QEMU without the runner's audio-library setup (libpulse.so.0 missing). Do not launch a second emulator to identify package revision; read the installed SDK source.properties and hash it instead. This checks the installed package without changing requirements or bypassing evidence. Permanent regression asserts metadata lookup, not executable launch.
