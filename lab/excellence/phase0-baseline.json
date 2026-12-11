@@ -51,11 +51,9 @@
     }
   ],
   "blockers": [
-    "Compare APK and build routing variants on same pinned dataset",
-    "Collect real GPS and ETA reference evidence",
-    "Physical reference evidence remains external, not emulator engineering acceptance",
-    "Fresh APK variant comparison and independent route truth; diagnostic rung-4 failure remains",
-    "Verify immutable pin replay at exact final head; full host toolchain pinning still unapproved"
+    "Independent route truth and rung4-28 failure remain; not a product acceptance result",
+    "Full host toolchain pinning still unapproved",
+    "Metric calibration and feature scope approval; external real GPS/ETA evidence is separate"
   ],
   "source_blob_sha": {
     "build": {
@@ -104,5 +102,23 @@
     },
     "artifact_audit_run": 48875221924,
     "artifact_integrity": "verified archive bytes and raw result hashes"
+  },
+  "scope": "Owner-directed public Drivemate-build only; private APK variant historical, not a required comparison",
+  "pinned_repeat": {
+    "run": 48875498530,
+    "head_sha": "4add5b4e6e1e88715195158b879add676cf70d65",
+    "workflow": "success",
+    "map_clip": "verified",
+    "pairs": "verified",
+    "graphhopper_binary_and_config": "verified",
+    "unit_tests": {
+      "passed": 46,
+      "total": 46
+    },
+    "ladder": {
+      "passed": 49,
+      "total": 50
+    },
+    "failed_case": "rung4-28"
   }
 }
