@@ -12,11 +12,12 @@ import org.junit.Test;
  * DriveMate was the only engine cutting through a 30 mph car-park road and a bus street).
  *
  * Synthetic square, one tile: start node 1 and end node 2 are 210 m apart on way 10; the alternative goes
- * 1-3-4-2 (321 m, two right turns) on tertiary ways 11-13. Every way is timed at 48 km/h (30 mph).
+ * 1-3-4-2 (544 m, 41 s) on tertiary ways 11-13. Every way is timed at 48 km/h (30 mph). Turn penalties are
+ * disabled in the router (TurnPenalty.ENABLED), so only road costs decide.
  */
 public class RoadUsePenaltyTest {
     static final int LAT = 51_000_000, LON = 10_000;
-    static final long[][] NODES = {{1, LAT, LON}, {2, LAT, LON + 3000}, {3, LAT + 500, LON}, {4, LAT + 500, LON + 3000}};
+    static final long[][] NODES = {{1, LAT, LON}, {2, LAT, LON + 3000}, {3, LAT + 1500, LON}, {4, LAT + 1500, LON + 3000}};
     static final double KMH = 48;
 
     static String cell() { return Math.floorDiv(LAT, 50000) + "_" + Math.floorDiv(LON, 50000); }
@@ -85,12 +86,12 @@ public class RoadUsePenaltyTest {
     }
 
     @Test public void sideStreetIsNotARatRunBetweenMainRoads() throws Exception {
-        // 210 m of residential searched at 25 km/h (30 s) still beats 321 m of 30 mph tertiary plus two right
-        // turns (24 s + 12 s), so a short side street is still taken...
+        // 210 m of residential searched at 25 km/h (30 s) still beats the 41 s main-road detour, so a short side
+        // street is still taken...
         DmTileEngine.Route r = engine(SQUARE, square(tags("highway", "residential", "maxspeed", "30 mph")))
                 .route(point(1), point(2));
         assertEquals(Collections.singletonList(10L), r.ways);
-        // ...but a living street (10 km/h, 76 s) is not.
+        // ...but a living street searched at 10 km/h (76 s) is not.
         r = engine(SQUARE, square(tags("highway", "living_street", "maxspeed", "20 mph"))).route(point(1), point(2));
         assertEquals(Arrays.asList(11L, 12L, 13L), r.ways);
     }
