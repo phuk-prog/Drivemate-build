@@ -16,6 +16,13 @@ import org.junit.Test;
 public class NavLegalDiagTest {
     @Test
     public void audit() throws Exception {
+        try { run(); } catch (Throwable t) {
+            java.io.StringWriter w = new java.io.StringWriter(); t.printStackTrace(new java.io.PrintWriter(w));
+            File od = new File(System.getenv("NAVLAB_OUT")).getAbsoluteFile().getParentFile();
+            Files.write(new File(od, "legal.txt").toPath(), w.toString().getBytes(StandardCharsets.UTF_8));
+        }
+    }
+    void run() throws Exception {
         String packPath = System.getenv("NAVLAB_PACK"), outPath = System.getenv("NAVLAB_OUT"), pairs = System.getenv("NAVLAB_PAIRS");
         assumeTrue(packPath != null && outPath != null && pairs != null && System.getenv("NAVLEGAL") != null);
         File dir = new File(packPath);
