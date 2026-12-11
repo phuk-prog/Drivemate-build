@@ -107,11 +107,11 @@ jobs:
 
       - name: Score
         run: |
+          pip install -q osmium
+          python3 lab/navigation/diagnose.py data/clip.osm.pbf results "$RUNG" --md results/diagnose.md --json results/diagnose.json > /dev/null
           python3 lab/navigation/ladder.py score results "$RUNG" --md results/ladder.md --json results/ladder.json
-          cat results/ladder.md >> "$GITHUB_STEP_SUMMARY"
-          pip install -q osmium || true
-          python3 lab/navigation/diagnose.py data/clip.osm.pbf results "$RUNG" --md results/diagnose.md --json results/diagnose.json || true
-          cat results/diagnose.md >> "$GITHUB_STEP_SUMMARY" || true
+          cat results/ladder.md results/diagnose.md >> "$GITHUB_STEP_SUMMARY"
+          cat results/diagnose.md
           # Roads, turn restrictions and barriers only (small), so the diagnosis can be redone without a new run.
           osmium tags-filter data/clip.osm.pbf w/highway r/type=restriction n/barrier -o results/roads.osm.pbf --overwrite
           # The engines' rows in the log as well (gzip + base64), for sessions that cannot download artifacts.

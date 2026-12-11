@@ -51,10 +51,45 @@ class LadderTest(unittest.TestCase):
         fails = ' '.join(res['results']['drivemate'][0]['fails'])
         self.assertIn('different roads', fails)
         self.assertIn('length 1060 m', fails)
-        self.assertIn('travel time', fails)
+        self.assertNotIn('travel time', fails)  # different roads: judged by average speed, which is normal here
         self.assertIn('from [53.408', fails)  # where it leaves the expected route
         self.assertFalse(res['passed'])
         self.assertEqual(res['next_rung'], 1)
+
+    def test_same_roads_but_optimistic_time(self):
+        res = self.run_case(row('rung1-00', straight(7), 400, 20))
+        self.assertIn('travel time 20 s vs 60 s', ' '.join(res['results']['drivemate'][0]['fails']))
+
+    def run_with_diag(self, dm_row, refs, diag):
+        with tempfile.TemporaryDirectory() as d:
+            pair = {'id': 'rung1-00', 'set': 'pack', 'band': 'rung1', 'o': O, 'd': D, 'crow_m': 400}
+            Path(d, 'pairs.json').write_text(json.dumps([pair]))
+            for e, r in refs.items():
+                write(d, e, [r])
+            write(d, 'drivemate', [dm_row])
+            Path(d, 'diagnose.json').write_text(json.dumps(diag))
+            return ladder.score(d, 1)
+
+    def test_rule_breaking_reference_is_not_expected(self):
+        refs = {'osrm': row('rung1-00', detour(), 1060, 150),
+                'valhalla': row('rung1-00', straight(), 400, 60),
+                'graphhopper': row('rung1-00', straight(), 400, 60)}
+        bad = [{'kind': 'banned-turn', 'at': MID, 'rule': 'no_left_turn'}]
+        diag = {'rules': {'valhalla': {'rung1-00': bad}, 'graphhopper': {'rung1-00': bad}}, 'quality': {}}
+        res = self.run_case_dm_detour = self.run_with_diag(row('rung1-00', detour(), 1060, 150), refs, diag)
+        r = res['results']['drivemate'][0]
+        self.assertEqual(r['values']['expected'], 'osrm')
+        self.assertEqual(r['fails'], [])
+        self.assertIn('road rule', ' '.join(res['results']['valhalla'][0]['fails']))
+
+    def test_service_shortcut_and_uturn_from_driven_roads(self):
+        refs = {e: row('rung1-00', straight(), 400, 60) for e in ladder.REFERENCES}
+        q = {e: {'rung1-00': {'uturns': 0, 'service_m': 0}} for e in ladder.REFERENCES}
+        q['drivemate'] = {'rung1-00': {'uturns': 1, 'service_m': 80}}
+        res = self.run_with_diag(row('rung1-00', straight(7), 400, 60), refs, {'rules': {}, 'quality': q})
+        fails = ' '.join(res['results']['drivemate'][0]['fails'])
+        self.assertIn('1 U-turn', fails)
+        self.assertIn('80 m of service road', fails)
 
     def test_no_route(self):
         res = self.run_case(row('rung1-00', None, 0, 0, ok=False))

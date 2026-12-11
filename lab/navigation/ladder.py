@@ -218,12 +218,19 @@ def load(directory):
     return out
 
 
-def expected_for(pair_id, data, engine):
-    """The route the reference engines other than `engine` agree on, or None with the reason."""
-    refs = [e for e in REFERENCES if e != engine and e in data
-            and data[e]['rows'].get(pair_id, {}).get('ok') and len(data[e]['rows'][pair_id].get('geometry') or []) > 1]
+def expected_for(pair_id, data, engine, rules=None):
+    """The legal route the reference engines other than `engine` agree on, or None with the reason.
+
+    `rules` is diagnose.py's {engine: {pair: [rule breaks]}}; a route that breaks a rule is never 'expected'."""
+    rules = rules or {}
+    routed = [e for e in REFERENCES if e != engine and e in data
+              and data[e]['rows'].get(pair_id, {}).get('ok') and len(data[e]['rows'][pair_id].get('geometry') or []) > 1]
+    refs = [e for e in routed if not rules.get(e, {}).get(pair_id)]
+    if len(refs) == 1:
+        return refs[0], refs, ''  # the only legal route among the others
     if len(refs) < 2:
-        return None, refs, 'fewer than two other engines routed it'
+        return None, refs, ('the other engines\' routes all break a rule' if routed else
+                            'fewer than two other engines routed it')
     sim = {}
     for i, a in enumerate(refs):
         for b in refs[i + 1:]:
@@ -237,13 +244,14 @@ def expected_for(pair_id, data, engine):
     return best, refs, ''
 
 
-def check(pair, engine, data):
+def check(pair, engine, data, rules=None, quality=None):
     pid = pair['id']
     row = data[engine]['rows'].get(pid)
     res = {'engine': engine, 'pair': pid, 'fails': [], 'values': {}}
     if not row or not row.get('ok') or len(row.get('geometry') or []) < 2:
         res['fails'].append(f"no route ({(row or {}).get('error', 'not asked')})")
         return res
+    rules, quality = rules or {}, quality or {}
     g = row['geometry']
     v = res['values']
     v['start_m'], v['end_m'] = round(dist(g[0], pair['o']), 1), round(dist(g[-1], pair['d']), 1)
@@ -254,48 +262,77 @@ def check(pair, engine, data):
     v['ms'] = row.get('ms')
     if v['ms'] is not None and v['ms'] > MAX_MS:
         res['fails'].append(f"took {v['ms']:.0f} ms (limit {MAX_MS:g})")
+    breaks = rules.get(engine, {}).get(pid) or []
+    if breaks:
+        res['fails'].append('breaks a road rule: ' + '; '.join(
+            f"{b['kind']} at {b['at']}" + (f" ({b['why']})" if b.get('why') else '')
+            + (f" ({b['rule']})" if b.get('rule') else '') + (f" ({b['barrier']})" if b.get('barrier') else '')
+            for b in breaks))
 
-    exp, refs, why = expected_for(pid, data, engine)
-    others = [data[e]['rows'][pid]['duration_s'] for e in refs]
-    if others:
-        med = st.median(others)
+    exp, refs, why = expected_for(pid, data, engine, rules)
+    agreed = exp is not None and len(refs) >= 2
+    others = [e for e in REFERENCES if e != engine and e in data and data[e]['rows'].get(pid, {}).get('ok')]
+    if exp is not None:
+        s, off = similarity(g, data[exp]['rows'][pid]['geometry'])
+        v['expected'], v['same_road'] = exp, round(s, 3)
+    else:
+        s, off = 0.0, None
+    if not agreed:
+        res['ambiguous'] = why or 'only one other engine has a legal route'
+        legal = [e for e in refs]  # refs are the other engines with a legal route
+        best = max(((similarity(g, data[e]['rows'][pid]['geometry'])[0], e) for e in legal), default=(0.0, None))
+        shortest = min((data[e]['rows'][pid]['distance_m'] for e in legal), default=None)
+        v['same_road'] = round(best[0], 3) if legal else None
+        if legal and best[0] < SAME_ROAD and not breaks \
+                and row['distance_m'] > shortest + max(LEN_PCT / 100 * shortest, LEN_M):
+            res['fails'].append(f"no agreed route; its own route is {row['distance_m']:.0f} m, longer than the "
+                                f"shortest legal other ({shortest:.0f} m) and matches none of them "
+                                f"(best {best[1]} {100 * best[0]:.0f} %)")
+        elif legal and best[0] < SAME_ROAD and breaks:
+            res['fails'].append(f"matches no legal route of the others (best {best[1]} {100 * best[0]:.0f} %)")
+    else:
+        er = data[exp]['rows'][pid]
+        v['len_ratio'] = round(row['distance_m'] / er['distance_m'], 3) if er['distance_m'] else None
+        if s < SAME_ROAD:
+            res['fails'].append(f"different roads: {100 * s:.0f} % on the expected route (limit {100 * SAME_ROAD:g} %); "
+                                f"longest stretch off it {off['m']} m from {off['at']}")
+        if abs(row['distance_m'] - er['distance_m']) > max(LEN_PCT / 100 * er['distance_m'], LEN_M):
+            res['fails'].append(f"length {row['distance_m']:.0f} m vs {er['distance_m']:.0f} m expected "
+                                f"({100 * (row['distance_m'] / er['distance_m'] - 1):+.1f} %, limit +-{LEN_PCT:g} %)")
+
+    # Time: only like for like, against the other engines that drove the same roads.
+    same = [e for e in others if similarity(g, data[e]['rows'][pid]['geometry'])[0] >= SAME_ROAD]
+    if same:
+        med = st.median(data[e]['rows'][pid]['duration_s'] for e in same)
         v['time_ratio'] = round(row['duration_s'] / med, 3) if med else None
         if med and abs(row['duration_s'] - med) > max(TIME_PCT / 100 * med, TIME_S):
-            res['fails'].append(f"travel time {row['duration_s']:.0f} s vs {med:.0f} s median of the others "
-                                f"({100 * (row['duration_s'] / med - 1):+.0f} %, limit +-{TIME_PCT:g} %)")
-    if exp is None:
-        # Nothing to compare roads with: accept a route that matches any one other engine.
-        best = None
-        for e in refs:
-            s, off = similarity(g, data[e]['rows'][pid]['geometry'])
-            if best is None or s > best[0]:
-                best = (s, off, e)
-        res['ambiguous'] = why
-        if best:
-            v['same_road'] = round(best[0], 3)
-            if best[0] < SAME_ROAD:
-                res['fails'].append(f"matches no other engine (best {best[2]} {100 * best[0]:.0f} %); "
-                                    f"longest stretch off it {best[1]['m']} m from {best[1]['at']}")
-        return res
-    er = data[exp]['rows'][pid]
-    s, off = similarity(g, er['geometry'])
-    v['expected'] = exp
-    v['same_road'] = round(s, 3)
-    v['len_ratio'] = round(row['distance_m'] / er['distance_m'], 3) if er['distance_m'] else None
-    if s < SAME_ROAD:
-        res['fails'].append(f"different roads: {100 * s:.0f} % on the expected route (limit {100 * SAME_ROAD:g} %); "
-                            f"longest stretch off it {off['m']} m from {off['at']}")
-    if abs(row['distance_m'] - er['distance_m']) > max(LEN_PCT / 100 * er['distance_m'], LEN_M):
-        res['fails'].append(f"length {row['distance_m']:.0f} m vs {er['distance_m']:.0f} m expected "
-                            f"({100 * (row['distance_m'] / er['distance_m'] - 1):+.1f} %, limit +-{LEN_PCT:g} %)")
-    v['uturns'], v['expected_uturns'] = uturns(g), uturns(er['geometry'])
-    if v['uturns'] > v['expected_uturns']:
-        res['fails'].append(f"{v['uturns']} U-turn(s) or there-and-back spurs, expected route has {v['expected_uturns']}")
+            res['fails'].append(f"travel time {row['duration_s']:.0f} s vs {med:.0f} s median of the engines on the "
+                                f"same roads ({100 * (row['duration_s'] / med - 1):+.0f} %, limit +-{TIME_PCT:g} %)")
+
+    # U-turns and service-road shortcuts, from the roads actually driven (diagnose.py) when available.
+    q = quality.get(engine, {}).get(pid)
+    qe = quality.get(exp, {}).get(pid) if exp else None
+    if q is not None:
+        v['uturns'] = q['uturns']
+        base = qe['uturns'] if qe else 0
+        if q['uturns'] > base:
+            res['fails'].append(f"{q['uturns']} U-turn(s) (same road driven back), expected route has {base}")
+        v['service_m'] = q['service_m']
+        if q['service_m'] > 30 and (qe is None or qe['service_m'] <= 30):
+            res['fails'].append(f"uses {q['service_m']} m of service road (car park / access road) as a shortcut; "
+                                f"the expected route uses {qe['service_m'] if qe else 0} m")
+    elif exp:
+        v['uturns'], ue = uturns(g), uturns(data[exp]['rows'][pid]['geometry'])
+        if v['uturns'] > ue:
+            res['fails'].append(f"{v['uturns']} U-turn(s) or there-and-back spurs, expected route has {ue}")
     return res
 
 
 def score(directory, rung):
     data = load(directory)
+    diag = Path(directory, 'diagnose.json')
+    d = json.loads(diag.read_text(encoding='utf-8')) if diag.exists() else {}
+    rules, quality = d.get('rules', {}), d.get('quality', {})
     pairs = json.loads(Path(directory, 'pairs.json').read_text(encoding='utf-8')) \
         if Path(directory, 'pairs.json').exists() else None
     if pairs is None:
@@ -305,18 +342,22 @@ def score(directory, rung):
         pairs = json.loads(found[0].read_text(encoding='utf-8'))
     pairs = [p for p in pairs if p.get('band') == f'rung{rung}']
     engines = [e for e in ('drivemate',) + REFERENCES if e in data]
-    results = {e: [check(p, e, data) for p in pairs] for e in engines}
+    results = {e: [check(p, e, data, rules, quality) for p in pairs] for e in engines}
     summary = {}
     for e, rows in results.items():
         n = len(rows)
-        cat = {'found': 0, 'ends': 0, 'roads': 0, 'length': 0, 'time': 0, 'uturns': 0, 'speed': 0}
+        cat = {'found': 0, 'legal': 0, 'ends': 0, 'roads': 0, 'length': 0, 'time': 0, 'uturns': 0, 'service': 0,
+               'speed': 0}
         for r in rows:
             f = ' '.join(r['fails'])
             cat['found'] += 'no route' not in f
+            cat['legal'] += 'road rule' not in f and 'no route' not in f
             cat['ends'] += 'starts' not in f and 'ends ' not in f and 'no route' not in f
-            cat['roads'] += 'different roads' not in f and 'matches no other' not in f and 'no route' not in f
+            cat['roads'] += 'different roads' not in f and 'matches no' not in f and 'no agreed route;' not in f \
+                and 'no route' not in f
             cat['length'] += 'length' not in f and 'no route' not in f
-            cat['time'] += 'travel time' not in f and 'no route' not in f
+            cat['time'] += 'travel time' not in f and 'average speed' not in f and 'no route' not in f
+            cat['service'] += 'service road' not in f and 'no route' not in f
             cat['uturns'] += 'U-turn' not in f and 'no route' not in f
             cat['speed'] += 'took' not in f and 'no route' not in f
         vals = [r['values'] for r in rows]
@@ -330,7 +371,7 @@ def score(directory, rung):
                       'median_time_ratio': med('time_ratio'), 'median_ms': med('ms')}
     dm = summary.get('drivemate')
     passed = bool(dm and dm['pairs'] and dm['pass_all'] == dm['pairs'])
-    return {'rung': rung, 'box': RUNGS[rung]['box'], 'pairs': len(pairs), 'passed': passed,
+    return {'rung': rung, 'rules_checked': bool(rules), 'box': RUNGS[rung]['box'], 'pairs': len(pairs), 'passed': passed,
             'next_rung': (rung + 1 if passed and rung + 1 in RUNGS else rung) if dm else rung,
             'summary': summary, 'results': results}
 
@@ -340,15 +381,16 @@ def to_markdown(res):
            f"**DriveMate {'PASSED' if res['passed'] else 'NOT YET'}** "
            f"- next run: rung {res['next_rung']}", '',
            'Map data (c) OpenStreetMap contributors, the same pinned snapshot for every engine.', '',
-           '| Engine | All checks | Found | Ends | Roads | Length | Time | No U-turn | Speed | Same road (median) '
-           '| Length ratio | Time ratio | ms |', '|' + '---|' * 13]
+           '| Engine | All checks | Found | Legal | Ends | Roads | Length | Time | No U-turn | No service shortcut '
+           '| Speed | Same road (median) | Length ratio | Time ratio | ms |', '|' + '---|' * 15]
     for e, s in res['summary'].items():
         c = s['checks_pct']
-        out.append(f"| {e} | **{s['score_pct']} %** ({s['pass_all']}/{s['pairs']}) | {c['found']} | {c['ends']} | "
-                   f"{c['roads']} | {c['length']} | {c['time']} | {c['uturns']} | {c['speed']} | "
+        out.append(f"| {e} | **{s['score_pct']} %** ({s['pass_all']}/{s['pairs']}) | {c['found']} | {c['legal']} | {c['ends']} | "
+                   f"{c['roads']} | {c['length']} | {c['time']} | {c['uturns']} | {c['service']} | {c['speed']} | "
                    f"{s['median_same_road']} | {s['median_len_ratio']} | {s['median_time_ratio']} | {s['median_ms']} |")
-    out += ['', 'Each engine is checked against the route the *other* reference engines agree on, so the same '
-                'rules rate them all.', '']
+    out += ['', 'Each engine is checked against the legal route the *other* reference engines agree on, so the '
+                'same rules rate them all.' + ('' if res.get('rules_checked') else ' Road rules were NOT checked '
+                '(no diagnose.json).'), '']
     for e, rows in res['results'].items():
         bad = [r for r in rows if r['fails']]
         out.append(f"## {e}: {len(bad)} pair(s) with problems")

@@ -29,7 +29,8 @@ ALL_HIGHWAYS = CAR_HIGHWAYS | {'pedestrian', 'footway', 'cycleway', 'path', 'bus
 NO = {'no', 'private', 'agricultural', 'forestry', 'delivery', 'customers', 'destination_only'}
 BLOCKING_BARRIERS = {'bollard', 'block', 'jersey_barrier', 'chain', 'kerb', 'log', 'rope', 'height_restrictor'}
 KEEP_TAGS = ('highway', 'oneway', 'junction', 'access', 'vehicle', 'motor_vehicle', 'motorcar', 'maxspeed', 'lanes',
-             'service', 'bus', 'psv', 'area', 'surface')
+             'service', 'bus', 'psv', 'bicycle', 'area', 'surface', 'motor_vehicle:conditional',
+             'motorcar:conditional', 'access:conditional', 'vehicle:conditional')
 MATCH_M = 7.0
 
 
@@ -45,7 +46,8 @@ class Reader(osmium.SimpleHandler):
             return
         acc = n.tags.get('motor_vehicle') or n.tags.get('motorcar') or n.tags.get('vehicle') or n.tags.get('access')
         if (b in BLOCKING_BARRIERS and acc not in ('yes', 'designated', 'permissive')) or acc in NO:
-            self.barriers[n.id] = (n.location.lat, n.location.lon, b, acc or '')
+            kind = n.tags.get('bollard', '')
+            self.barriers[n.id] = (n.location.lat, n.location.lon, b + (f' ({kind})' if kind else ''), acc or '')
 
     def way(self, w):
         hw = w.tags.get('highway')
@@ -90,7 +92,21 @@ def no_entry(tags):
     for k in ('motorcar', 'motor_vehicle', 'vehicle', 'access'):
         v = tags.get(k)
         if v:
-            return f'{k}={v}' if v in NO else ''
+            if v in NO:
+                return f'{k}={v}'
+            break
+    for k in ('motorcar:conditional', 'motor_vehicle:conditional', 'vehicle:conditional', 'access:conditional'):
+        v = tags.get(k, '')
+        if v.split('@')[0].strip() in NO:
+            return f'{k}={v} (part-time ban)'
+    return ''
+
+
+def bus_street(tags):
+    """A street designated for buses where bicycles are private and cars are not explicitly allowed."""
+    if tags.get('bus') in ('designated',) or tags.get('psv') in ('designated',):
+        if not any(tags.get(k) in ('yes', 'designated', 'destination') for k in ('motorcar', 'motor_vehicle', 'vehicle', 'access')):
+            return 'bus=designated, cars not explicitly allowed'
     return ''
 
 
@@ -155,6 +171,9 @@ class Net:
             ne = no_entry(t)
             if ne:
                 out.append({'kind': 'no-entry', 'way': wid, 'at': where, 'why': ne, 'tags': t})
+            bs = bus_street(t)
+            if bs:
+                out.append({'kind': 'bus-street', 'way': wid, 'at': where, 'why': bs, 'tags': t})
         ways = [s[0] for s in seq]
         for (a, _, _), (b, _, k) in zip(seq, seq[1:]):
             if a == b:
@@ -175,7 +194,26 @@ class Net:
             if nid in passed and any(ladder.dist(g, (lat, lon)) < 6 for g in geometry):
                 out.append({'kind': 'gate/barrier', 'node': nid, 'barrier': b, 'access': acc,
                             'at': [round(lat, 6), round(lon, 6)]})
-        return out, ways
+        info = {'uturns': 0, 'service_m': 0}
+        for i in range(1, len(seq)):
+            a, b = seq[i - 1], seq[i]
+            if a[0] == b[0] and a[1] != b[1]:
+                info['uturns'] += 1  # same road, opposite direction
+            elif i >= 2 and seq[i - 2][0] == b[0] and seq[i - 2][1] != b[1] and (b[2] - a[2]) * 4 <= 40:
+                info['uturns'] += 1  # out and back over a short side road
+        total = len(pts) * 4
+        for i, (wid, sign, k) in enumerate(seq):
+            end = seq[i + 1][2] if i + 1 < len(seq) else len(pts)
+            if self.r.ways[wid]['tags'].get('highway') == 'service':
+                info['service_m'] += sum(1 for n in range(k, end) if 50 <= n * 4 <= total - 50) * 4
+        self.info = info
+        seen, uniq = set(), []
+        for x in out:
+            key = (x['kind'], x.get('way'), x.get('restriction'), x.get('node'))
+            if key not in seen:
+                seen.add(key)
+                uniq.append(x)
+        return uniq, ways
 
 
 def road_mix(net, ways_a, ways_b):
@@ -190,19 +228,20 @@ def run(pbf, results, rung):
     net = Net(reader)
     data = ladder.load(results)
     pairs = [p for p in json.loads(Path(results, 'pairs.json').read_text()) if p.get('band') == f'rung{rung}']
-    out = {'rules': {}, 'differences': {}}
+    out = {'rules': {}, 'quality': {}, 'differences': {}}
     for e in data:
-        out['rules'][e] = {}
+        out['rules'][e], out['quality'][e] = {}, {}
         for p in pairs:
             row = data[e]['rows'].get(p['id'])
             if row and row.get('ok') and row.get('geometry'):
                 probs, _ = net.problems(row['geometry'])
+                out['quality'][e][p['id']] = net.info
                 if probs:
                     out['rules'][e][p['id']] = probs
     if 'drivemate' in data:
         for p in pairs:
             dm = data['drivemate']['rows'].get(p['id'])
-            exp, refs, _ = ladder.expected_for(p['id'], data, 'drivemate')
+            exp, refs, _ = ladder.expected_for(p['id'], data, 'drivemate', out['rules'])
             ref = exp or (refs[0] if refs else None)
             if not (dm and dm.get('ok') and ref):
                 continue
