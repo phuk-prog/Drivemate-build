@@ -1,12 +1,18 @@
-{
- "enabled": true,
- "iteration": 0,
- "max_iterations": 10,
- "improvers_in_flight": [],
- "skip_metrics": ["eta_accuracy"],
- "skip_reason": "ETA reference model free-flow-v1 is slower than all four engines (0.57-0.79 of it) and over-counts signal/crossing delay; the best score goes to the slowest engine, so the metric rewards pessimism. Do not chase it until the model is revalidated (fix double-counted signals first, on documented grounds, not by fitting to engines).",
- "history": [
-  "2026-12-10: loop created. Baseline runs started (emulator, reroute, ETA reference, DriveMate JVM). No improver until every metric has data.",
-  "2026-12-11: first scoreboard (raw engine): reliability 97.3 vs 100 BEHIND; road agreement MATCH; ETA 43.4 vs 22.1 BEHIND (metric skipped, see skip_reason); wrong-turn recovery 93 vs 100 and detour 22 vs 7.9 BEHIND; guidance NO-DATA until the emulator run succeeds. Emulator run failed twice on heap OutOfMemory inside the test (tile cache); third attempt started with cache release."
- ]
+﻿{
+    "enabled":  true,
+    "iteration":  2,
+    "max_iterations":  10,
+    "improvers_in_flight":  [
+                                "fix/nav-connectivity: pack-short-30, pack-medium-30 and 7 wrong-turn faults fail with \"No connected route inside pilot limits\" (started 2026-12-11 by owner request)",
+                                "fix/nav-tile-cache-heap: OutOfMemoryError in DmTileEngine tile cache when many routes are planned in one process (started 2026-12-11 by owner request)"
+                            ],
+    "skip_metrics":  [
+                         "eta_accuracy"
+                     ],
+    "skip_reason":  "ETA reference model free-flow-v1 is slower than all four engines (0.57-0.79 of it) and over-counts signal/crossing delay; the best score goes to the slowest engine, so the metric rewards pessimism. Do not chase it until the model is revalidated (fix double-counted signals first, on documented grounds, not by fitting to engines).",
+    "history":  [
+                    "2026-12-10: loop created. Baseline runs started (emulator, reroute, ETA reference, DriveMate JVM). No improver until every metric has data.",
+                    "2026-12-11: first scoreboard (raw engine): reliability 97.3 vs 100 BEHIND; road agreement MATCH; ETA 43.4 vs 22.1 BEHIND (metric skipped, see skip_reason); wrong-turn recovery 93 vs 100 and detour 22 vs 7.9 BEHIND; guidance NO-DATA until the emulator run succeeds. Emulator run failed twice on heap OutOfMemory inside the test (tile cache); third attempt started with cache release.",
+                    "2026-12-11: owner asked to fix all failures. Two improvers started in parallel (different code areas: search connectivity vs tile cache memory). Remaining after these: wrong-turn detour quality (22% vs 7.9%), guidance detail (needs emulator data), scoreboard should separate out-of-pack pairs."
+                ]
 }
