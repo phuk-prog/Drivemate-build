@@ -28,7 +28,11 @@ proxy reference model), wrong-turn recovery, guidance detail. Then stop and tell
 5. **Improver in flight?** If `improvers_in_flight` has entries, check their PRs/CI (`gh pr view`, `gh run list`).
    Merged or closed ones leave the list. If one is still open and under 3 hours old, do nothing more this cycle.
    Never have more than ONE improver in flight.
-6. **Otherwise start one improver**, for the BEHIND metric with the largest relative gap (ties: reliability first,
+6. **Otherwise start one improver**, for the BEHIND metric with the largest relative gap, ignoring every metric
+   listed in `skip_metrics` in `loop_state.json` (and `goal_met` does not need them while they are skipped). The travel-time metric is skipped until
+   its reference model is validated: with the v1 model the engine closest to the reference is simply the slowest
+   one, so "winning" would mean making DriveMate's ETAs worse. Never start an improver that would only change an
+   ETA constant, (ties: reliability first,
    then recovery, ETA, guidance, road agreement). Stop instead if `iteration >= max_iterations`; then write
    `reports/loop-stopped.md` explaining where it stands and ask the owner.
    Use the Agent tool (subagent_type general-purpose) with the brief template below. Increment `iteration`, add the
