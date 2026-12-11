@@ -1,0 +1,92 @@
+"""Unit tests for ladder.py scoring (synthetic routes, no engines needed).  python3 -m unittest test_ladder"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import ladder
+
+O, D = [53.4080, -2.1600], [53.4080, -2.1540]   # about 400 m east-west
+MID = [53.4080, -2.1570]
+
+
+def straight(n=20):
+    return [[O[0], O[1] + (D[1] - O[1]) * k / n] for k in range(n + 1)]
+
+
+def detour():
+    up = 53.4110  # about 330 m north
+    return [O, [up, O[1]], [up, D[1]], D]
+
+
+def row(pid, geom, dist, dur, ok=True, ms=5.0):
+    if not ok:
+        return {'id': pid, 'ok': False, 'error': 'NoRoute', 'ms': ms}
+    return {'id': pid, 'ok': True, 'geometry': geom, 'distance_m': dist, 'duration_s': dur, 'ms': ms}
+
+
+def write(dirpath, engine, rows):
+    Path(dirpath, f'{engine}.json').write_text(json.dumps({'engine': engine, 'version': 't', 'rows': rows}))
+
+
+class LadderTest(unittest.TestCase):
+    def run_case(self, dm_row, refs=None):
+        with tempfile.TemporaryDirectory() as d:
+            pair = {'id': 'rung1-00', 'set': 'pack', 'band': 'rung1', 'o': O, 'd': D, 'crow_m': 400}
+            Path(d, 'pairs.json').write_text(json.dumps([pair]))
+            refs = refs or {e: row('rung1-00', straight(), 400, 60) for e in ladder.REFERENCES}
+            for e, r in refs.items():
+                write(d, e, [r])
+            write(d, 'drivemate', [dm_row])
+            return ladder.score(d, 1)
+
+    def test_identical_route_passes_and_moves_up(self):
+        res = self.run_case(row('rung1-00', straight(7), 402, 62))
+        self.assertTrue(res['passed'], res['results']['drivemate'])
+        self.assertEqual(res['next_rung'], 2)
+        self.assertEqual(res['summary']['osrm']['score_pct'], 100.0)
+
+    def test_detour_is_located(self):
+        res = self.run_case(row('rung1-00', detour(), 1060, 150))
+        fails = ' '.join(res['results']['drivemate'][0]['fails'])
+        self.assertIn('different roads', fails)
+        self.assertIn('length 1060 m', fails)
+        self.assertIn('travel time', fails)
+        self.assertIn('from [53.408', fails)  # where it leaves the expected route
+        self.assertFalse(res['passed'])
+        self.assertEqual(res['next_rung'], 1)
+
+    def test_no_route(self):
+        res = self.run_case(row('rung1-00', None, 0, 0, ok=False))
+        self.assertIn('no route', res['results']['drivemate'][0]['fails'][0])
+        self.assertEqual(res['summary']['drivemate']['checks_pct']['found'], 0.0)
+
+    def test_far_start_and_slow(self):
+        g = [[O[0] + 0.0005, O[1]]] + straight()[1:]
+        res = self.run_case(row('rung1-00', g, 405, 60, ms=1500))
+        fails = ' '.join(res['results']['drivemate'][0]['fails'])
+        self.assertIn('starts 55', fails)
+        self.assertIn('took 1500 ms', fails)
+
+    def test_disagreeing_references_accept_any_match(self):
+        refs = {'osrm': row('rung1-00', straight(), 400, 60),
+                'valhalla': row('rung1-00', detour(), 1060, 120),
+                'graphhopper': row('rung1-00', [O, [53.4050, O[1]], [53.4050, D[1]], D], 1070, 125)}
+        res = self.run_case(row('rung1-00', straight(5), 400, 70), refs)
+        r = res['results']['drivemate'][0]
+        self.assertIn('disagree', r['ambiguous'])
+        self.assertNotIn('matches no other', ' '.join(r['fails']))
+
+    def test_uturn_detected(self):
+        back = [O, MID, [MID[0], MID[1] - 0.0010], MID, D]  # 66 m spur back west then return
+        self.assertGreaterEqual(ladder.uturns(back), 1)
+        self.assertEqual(ladder.uturns(straight()), 0)
+
+    def test_rungs_inside_pack(self):
+        for spec in ladder.RUNGS.values():
+            s, w, n, e = spec['box']
+            self.assertTrue(53.365 <= s < n <= 53.425 and -2.245 <= w < e <= -2.135)
+
+
+if __name__ == '__main__':
+    unittest.main()
