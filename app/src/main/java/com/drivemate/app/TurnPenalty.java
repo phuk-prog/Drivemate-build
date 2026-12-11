@@ -15,7 +15,7 @@ package com.drivemate.app;
 public final class TurnPenalty {
     private TurnPenalty() { }
 
-    public static final boolean ENABLED = false;
+    public static final boolean ENABLED = true;
     public static final double U_TURN_SECONDS = 45;
     /** Right turn across oncoming traffic (sharper than 60 degrees). */
     public static final double RIGHT_TURN_SECONDS = 6;
