@@ -11,13 +11,13 @@ import org.junit.Test;
  * Service roads and bus streets are used to reach a place on them, not as shortcuts (navigation ladder rung 1:
  * DriveMate was the only engine cutting through a 30 mph car-park road and a bus street).
  *
- * Synthetic square, one tile: start node 1 and end node 2 are 210 m apart on way 10; the alternative goes
- * 1-3-4-2 (544 m, 41 s) on tertiary ways 11-13. Every way is timed at 48 km/h (30 mph). Turn penalties are
- * disabled in the router (TurnPenalty.ENABLED), so only road costs decide.
+ * Synthetic square, one tile: start node 1 and end node 2 are 420 m apart on way 10; the alternative goes
+ * 1-3-4-2 (754 m, 57 s, plus 12 s of right turns when turn penalties are on) on tertiary ways 11-13. Every way is
+ * timed at 48 km/h (30 mph).
  */
 public class RoadUsePenaltyTest {
     static final int LAT = 51_000_000, LON = 10_000;
-    static final long[][] NODES = {{1, LAT, LON}, {2, LAT, LON + 3000}, {3, LAT + 1500, LON}, {4, LAT + 1500, LON + 3000}};
+    static final long[][] NODES = {{1, LAT, LON}, {2, LAT, LON + 6000}, {3, LAT + 1500, LON}, {4, LAT + 1500, LON + 6000}};
     static final double KMH = 48;
 
     static String cell() { return Math.floorDiv(LAT, 50000) + "_" + Math.floorDiv(LON, 50000); }
@@ -86,12 +86,12 @@ public class RoadUsePenaltyTest {
     }
 
     @Test public void sideStreetIsNotARatRunBetweenMainRoads() throws Exception {
-        // 210 m of residential searched at 25 km/h (30 s) still beats the 41 s main-road detour, so a short side
-        // street is still taken...
+        // 420 m of residential at 1.3 x 32 s (41 s) still beats the 57 s main-road detour, so a side street is still
+        // taken...
         DmTileEngine.Route r = engine(SQUARE, square(tags("highway", "residential", "maxspeed", "30 mph")))
                 .route(point(1), point(2));
         assertEquals(Collections.singletonList(10L), r.ways);
-        // ...but a living street searched at 10 km/h (76 s) is not.
+        // ...but a living street searched at 10 km/h (151 s) is not.
         r = engine(SQUARE, square(tags("highway", "living_street", "maxspeed", "20 mph"))).route(point(1), point(2));
         assertEquals(Arrays.asList(11L, 12L, 13L), r.ways);
     }
@@ -114,9 +114,10 @@ public class RoadUsePenaltyTest {
     @Test public void profiles() {
         assertSame(RoadUsePenalty.NONE, RoadUsePenalty.profile(null));
         assertSame(RoadUsePenalty.NONE, RoadUsePenalty.profile("tertiary", "", "", "", "", "", ""));
-        assertEquals(3.6 / 25, RoadUsePenalty.profile("residential", "", "", "", "", "", "")[0], 1e-9);
+        assertEquals(RoadUsePenalty.MINOR_FACTOR, RoadUsePenalty.profile("residential", "", "", "", "", "", "")[1], 0);
         assertEquals(3.6 / 15, RoadUsePenalty.profile("service", "", "", "", "", "", "")[0], 1e-9);
         assertEquals(10.0, RoadUsePenalty.profile("primary", "", "designated", "", "", "", "")[1], 0);
+        assertEquals(13.0, RoadUsePenalty.profile("unclassified", "designated", "", "", "", "", "")[1], 1e-9);
         assertFalse(RoadUsePenalty.busStreet("designated", "", "permissive", "", "", ""));
         // 100 m at 48 km/h (7.5 s) on a service road is searched as 100 m at 15 km/h (24 s).
         assertEquals(24.0, RoadUsePenalty.apply(RoadUsePenalty.profile("service", "", "", "", "", "", ""), 7.5, 100), 1e-9);
