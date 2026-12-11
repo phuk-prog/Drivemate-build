@@ -391,8 +391,13 @@ public final class DmTileEngine {
         return preferences.allows(tags.optString("highway"),tags.optString("route"),tags.optString("surface"),tags.optString("tracktype"),tags.optString("toll"));
     }
     static final double SNAP_RADIUS_METRES=350;
-    /** Junctions tried at each end before giving up; the nearest can be in an isolated pocket. */
-    static final int START_CANDIDATES=12,END_CANDIDATES=6,MAX_ATTEMPTS=16;
+    /** Junctions tried at each end before giving up. The nearest ones can all be in isolated pockets of the graph (a closed
+     *  compound, a car park, a one-way loop with no exit): such a pocket often holds a dozen or more nodes, so a short list
+     *  would be used up by one pocket while the connected road lies just behind it. Candidates that cannot connect are
+     *  discarded by {@link #reachSuperset} without a search, so a long list is cheap. MAX_ATTEMPTS bounds the real searches. */
+    static final int START_CANDIDATES=100,END_CANDIDATES=100,MAX_ATTEMPTS=16;
+    /** Total junctions the pocket pre-check may visit in one route request. */
+    static final int REACH_BUDGET=4*MAX_NODES;
     static final class State{
         final Node node;final long edge,way,prev;final double cost,distance,priority;final State parent;
         /** Real travel seconds along this path. cost may also include search-only penalties and is not shown to the driver. */
@@ -430,19 +435,49 @@ public final class DmTileEngine {
         Objects.requireNonNull(preferences,"Route preferences");
         long began=SystemClock.elapsedRealtime();
         List<Node> starts=nearestCandidates(start,allowed,true,travelBearing,START_CANDIDATES,preferences),ends=nearestCandidates(finish,allowed,false,Double.NaN,END_CANDIDATES,preferences);
-        // Try the nearest junctions first; if one end sits in an isolated pocket of the graph, try the next.
+        // Try the nearest junctions first. Once a search has failed, a pair whose end cannot be reached from its start by
+        // ANY directed path (so no turn rule, heading or cost could help) is skipped without a search: if one end sits in
+        // an isolated pocket of the graph the next junctions are tried instead of using up the attempts on the pocket.
         CoverageException lastFailure=null;int attempts=0;
-        for(int sum=0;sum<=START_CANDIDATES+END_CANDIDATES-2&&attempts<MAX_ATTEMPTS;sum++){
+        List<LongCostTable> closed=new ArrayList<>();int[] budget={REACH_BUDGET};LongCostTable[] cover=new LongCostTable[starts.size()];boolean[] covered=new boolean[starts.size()];
+        for(int sum=0;sum<=starts.size()+ends.size()-2&&attempts<MAX_ATTEMPTS;sum++){
             for(int i=Math.min(sum,starts.size()-1);i>=0&&attempts<MAX_ATTEMPTS;i--){
                 int j=sum-i;if(j<0||j>=ends.size())continue;
                 if(SystemClock.elapsedRealtime()-began>=25000)throw lastFailure!=null?lastFailure:new CoverageException("No connected route inside pilot limits");
                 Node a=starts.get(i),b=ends.get(j);if(a.id==b.id)continue;
+                if(lastFailure!=null){
+                    if(!covered[i]){covered[i]=true;cover[i]=reachSuperset(a,allowed,preferences,closed,budget);}
+                    if(cover[i]!=null&&cover[i].getOrDefault(b.id,-1)<0)continue;
+                }
                 attempts++;
                 try{return searchRoute(a,b,allowed,penalisedWays,began,travelBearing,preferences);}catch(CoverageException noPath){lastFailure=noPath;}
             }
         }
         if(lastFailure==null)throw new IOException("Same snapped junction");
         throw lastFailure;
+    }
+    /** A set of junctions that contains everything reachable from {@code a}, or null when that is not known cheaply.
+     *  It follows directed edges only and ignores turn restrictions, U-turns, heading and costs, so it can only be larger
+     *  than what a real search reaches: a junction outside it is provably unreachable from {@code a}. A set computed for
+     *  an earlier junction that contains {@code a} also qualifies (anything reachable from {@code a} is reachable from it). */
+    private LongCostTable reachSuperset(Node a,Set<String> allowed,RoutePreferences preferences,List<LongCostTable> closed,int[] budget)throws Exception{
+        for(LongCostTable t:closed)if(t.getOrDefault(a.id,-1)>=0)return t;
+        LongCostTable seen=new LongCostTable();ArrayDeque<Node> queue=new ArrayDeque<>();
+        seen.put(a.id,0);queue.add(a);
+        while(!queue.isEmpty()){
+            checkCancelled();
+            if(--budget[0]<0)return null;
+            Node here=queue.poll();here.parse();
+            for(int i=0;i<here.eId.length;i++){
+                long dst=here.eDst[i];if(seen.getOrDefault(dst,-1)>=0)continue;
+                String cell=here.eCell[i];
+                if((allowed!=null&&!allowed.contains(cell))||!catalog.has(cell))continue;
+                if(preferences.any()&&!edgeAllowed(load(here.cell),here.eWay[i],preferences))continue;
+                Node next=load(cell).nodes.get(dst);if(next==null)continue;
+                seen.put(dst,0);queue.add(next);
+            }
+        }
+        closed.add(seen);return seen;
     }
     /** True when every exit of {@code n} leads straight back to {@code prev}, the junction we arrived from: a dead end,
      *  where the only possible manoeuvre is to turn round (a driver who took a wrong turn into a cul-de-sac must be able to leave). */
