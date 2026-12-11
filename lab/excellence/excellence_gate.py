@@ -12,7 +12,17 @@ DIGEST = re.compile(r"^[0-9a-f]{64}$")
 OPS = {"lte": lambda a,b:a<=b, "lt":lambda a,b:a<b, "gte":lambda a,b:a>=b, "eq":lambda a,b:a==b}
 
 def expected_metrics(targets):
-    return [m for f in targets.get("features",[]) for m in f.get("metrics",[])] + targets.get("cross_cutting",[])
+    return [m for f in targets.get("features",[]) if f.get("scope") != "not_applicable" for m in f.get("metrics",[]) if m.get("scope") != "external_only"] + [m for m in targets.get("cross_cutting",[]) if m.get("scope") != "external_only"]
+
+def wilson_bound(successes, n, upper=False):
+    if n <= 0:
+        raise ValueError("empty rate denominator")
+    z = 1.6448536269514722
+    p = successes / n
+    denom = 1 + z*z/n
+    centre = (p + z*z/(2*n)) / denom
+    half = z * math.sqrt(p*(1-p)/n + z*z/(4*n*n)) / denom
+    return min(1.0, centre+half) if upper else max(0.0, centre-half)
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -27,6 +37,8 @@ def verify_raw(targets, report, raw_bytes, binding):
         return ["independently reviewed evidence binding and raw artifact required"]
     keys = ("commit", "dataset_sha256", "engine_version", "device",
             "network_profile", "profile", "run_id")
+    if targets.get("profiles"):
+        keys += ("profile_sha256",)
     for key in keys:
         if binding.get(key) != report.get(key):
             errors.append("binding mismatch "+key)
@@ -72,6 +84,8 @@ def verify_raw(targets, report, raw_bytes, binding):
                     continue
                 if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
                     raise ValueError("invalid observation "+k)
+                if row["unit"] == "fraction" and value > 1:
+                    raise ValueError("fraction observation out of range "+k)
                 if row["statistic"] in ("rate", "count") and value not in (0, 1):
                     raise ValueError("rate/count observation must be binary "+k)
                 values.append(value)
@@ -106,16 +120,26 @@ def validate(targets, report, raw_bytes=None, binding=None):
     require(bool(DIGEST.fullmatch(str(report.get("dataset_sha256","")))), "dataset checksum missing/invalid")
     for key in ("engine_version","device","network_profile","profile","run_id"):
         require(isinstance(report.get(key),str) and bool(report[key].strip()), f"missing {key}")
-    require(report.get("profile")==targets.get("profile"), "profile mismatch")
+    profiles=targets.get("profiles")
+    if profiles:
+        profile=profiles.get(report.get("profile"))
+        require(isinstance(profile,dict), "profile mismatch")
+        if isinstance(profile,dict):
+            require(report.get("profile_sha256")==digest(canonical(profile)), "profile hash mismatch")
+            require(report.get("network_profile")==profile["report_network_profile"], "network profile mismatch")
+    else:
+        require(report.get("profile")==targets.get("profile"), "profile mismatch")
     require(report.get("execution_success") is True, "execution failed or not confirmed")
     expected = {}
     for f in targets.get("features",[]):
         if f.get("scope") not in ("applicable_pending_review","applicable"): continue
         require(isinstance(f.get("metrics"),list) and bool(f["metrics"]), "applicable feature missing metrics: "+str(f.get("id","unknown")))
         for m in f.get("metrics") or []:
+            if m.get("scope") == "external_only": continue
             require(m["id"] not in expected, "duplicate target "+m["id"])
             expected[m["id"]]=m
     for m in targets.get("cross_cutting",[]):
+        if m.get("scope") == "external_only": continue
         require(m["id"] not in expected, "duplicate target "+m["id"])
         expected[m["id"]]=m
     require(bool(expected), "no applicable target metrics")
@@ -143,20 +167,63 @@ def validate(targets, report, raw_bytes=None, binding=None):
         if m["unit"]=="fraction" and v>1: errors.append("fraction out of range "+k); continue
         if r.get("failures") or r.get("timeouts"): below.append(k+": execution failures/timeouts")
         if not OPS[m["op"]](v,m["target"]): below.append(k)
+        if m.get("confidence")=="wilson_one_sided_95" and type(n) is int and n>0 and 0<=v<=1:
+            events=round(v*n)
+            require(math.isclose(v,events/n,rel_tol=1e-12,abs_tol=1e-12), "invalid rate denominator "+k)
+            bound=wilson_bound(events,n,upper=m["op"] in ("lt","lte"))
+            if not OPS[m["op"]](bound,m["target"]): below.append(k+": confidence bound")
     errors.extend("missing metric "+k for k in sorted(set(expected)-seen))
     if not errors and targets.get("status") == "approved":
         errors.extend(verify_raw(targets, report, raw_bytes, binding))
     return {"integrity":"invalid" if errors else "valid","quality":"unverified" if errors or targets.get("status")!="approved" else ("below_excellent" if below else "excellent"),"errors":errors,"below":below}
 
+def validate_matrix(targets, evidence):
+    """Evaluate complete profile-specific runs; never promote one profile to suite Excellent."""
+    required=set(targets.get("profiles",{}))
+    errors=[]
+    results={}
+    commits=set()
+    datasets=set()
+    runs=set()
+    for report,raw,binding in evidence:
+        profile=report.get("profile")
+        if profile not in required or profile in results:
+            errors.append("unknown or duplicate profile "+str(profile))
+            continue
+        results[profile]=validate(targets,report,raw,binding)
+        commits.add(report.get("commit"))
+        datasets.add(report.get("dataset_sha256"))
+        run=report.get("run_id")
+        if run in runs:
+            errors.append("reused profile run ID")
+        runs.add(run)
+    if not required or set(results)!=required:
+        errors.append("incomplete profile matrix")
+    if len(commits)!=1 or len(datasets)!=1:
+        errors.append("profile commit or corpus mismatch")
+    valid=not errors and all(r["integrity"]=="valid" for r in results.values())
+    excellent=valid and all(r["quality"]=="excellent" for r in results.values())
+    return {"integrity":"valid" if valid else "invalid",
+            "quality":"excellent" if excellent else "unverified" if not valid or targets.get("status")!="approved" else "below_excellent",
+            "errors":errors,"profiles":results}
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("targets",type=Path); p.add_argument("report",type=Path)
+    p.add_argument("--matrix",action="store_true",help="report is a list of profile evidence file references")
     p.add_argument("--raw",type=Path)
     p.add_argument("--trusted-binding",type=Path)
     a=p.parse_args()
-    result=validate(json.loads(a.targets.read_text()),json.loads(a.report.read_text()),
-                    a.raw.read_bytes() if a.raw else None,
-                    json.loads(a.trusted_binding.read_text()) if a.trusted_binding else None)
+    targets=json.loads(a.targets.read_text())
+    if a.matrix:
+        refs=json.loads(a.report.read_text())
+        root=a.report.parent
+        evidence=[(json.loads((root/x["report"]).read_text()),(root/x["raw"]).read_bytes(),json.loads((root/x["binding"]).read_text())) for x in refs]
+        result=validate_matrix(targets,evidence)
+    else:
+        result=validate(targets,json.loads(a.report.read_text()),a.raw.read_bytes() if a.raw else None,json.loads(a.trusted_binding.read_text()) if a.trusted_binding else None)
+        if targets.get("profiles") and result["quality"]=="excellent":
+            result["quality"]="profile_excellent"
     print(json.dumps(result,indent=2))
     return 0 if result["quality"]=="excellent" else 1
 

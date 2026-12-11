@@ -51,9 +51,9 @@
     }
   ],
   "blockers": [
-    "Independent route truth and rung4-28 failure remain; not a product acceptance result",
-    "Full host toolchain pinning still unapproved",
-    "Metric calibration and feature scope approval; external real GPS/ETA evidence is separate"
+    "Future product validation: independent route truth and failed rung4-28; do not reclassify the diagnostic case",
+    "Full bit-identical host toolchain not asserted; record actual runner/SDK/image identity and rerun on changes",
+    "Actual 65 internal criteria require full raw matrix evidence; external physical battery/real-road evidence separate"
   ],
   "source_blob_sha": {
     "build": {
@@ -120,5 +120,16 @@
       "total": 50
     },
     "failed_case": "rung4-28"
+  },
+  "phase0_contract": {
+    "features": 41,
+    "internal_criteria": 65,
+    "external_criteria": 1,
+    "profiles": [
+      "aosp-api29",
+      "aosp-api35"
+    ],
+    "status": "implemented_pending_exact_head_acceptance",
+    "thresholds": "internal design budgets, not empirical competitor calibration"
   }
 }
