@@ -44,6 +44,7 @@ public class NavLabDriveTest {
         JSONArray pairs = new JSONArray(new String(
                 DmTileEngine.read(test.getAssets().open("navlab-pairs.json"), 8_000_000), StandardCharsets.UTF_8));
         NativeRegionalRouter router = new NativeRegionalRouter(app);
+        HeapProbeTest.startMonitor(app, "navlab");
 
         JSONObject warm = null;
         for (int i = 0; i < pairs.length() && warm == null; i++) {

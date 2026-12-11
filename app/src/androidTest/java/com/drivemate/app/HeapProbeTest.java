@@ -132,6 +132,35 @@ public class HeapProbeTest {
         }
     }
 
+    private static long count(Class<?> c) {
+        try {
+            Method m = android.os.Debug.class.getDeclaredMethod("countInstancesOfClass", Class.class);
+            m.setAccessible(true);
+            return (Long) m.invoke(null, c);
+        } catch (Throwable t) { return -1; }
+    }
+
+    /** Logs the heap and the tile cache every few seconds until the process ends (a drive may die of OOM on a worker thread). */
+    static void startMonitor(final Context app, final String label) {
+        Thread t = new Thread(() -> {
+            long began = SystemClock.elapsedRealtime();
+            while (true) {
+                try {
+                    DmTileEngine e = NativeRegionPacks.stockport(app).engine;
+                    long u = used();
+                    out(app, "HPM " + label + " t=" + (SystemClock.elapsedRealtime() - began) / 1000 + "s usedKB=" + kb(u)
+                            + " cache=" + mapSize(e, "cache") + " kept=" + mapSize(e, "kept") + " keptAlive=" + keptAlive(e)
+                            + " pinned=" + setSize(e, "pinned") + " pssKB=" + Debug.getPss()
+                            + " jsonArrays=" + count(JSONArray.class) + " mainActivities=" + count(MainActivity.class)
+                            + " routes=" + count(TomTomApi.Route.class));
+                } catch (Throwable x) { Log.i(TAG, "HPM failed " + x); }
+                SystemClock.sleep(8000);
+            }
+        }, "heap-monitor");
+        t.setDaemon(true);
+        t.start();
+    }
+
     private static int idNumber(String id) {
         try { return Integer.parseInt(id.substring(id.lastIndexOf('-') + 1)); } catch (Exception e) { return -1; }
     }
