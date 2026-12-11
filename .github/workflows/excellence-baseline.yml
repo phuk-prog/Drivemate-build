@@ -1,0 +1,155 @@
+name: Excellence Phase 0 diagnostic baseline
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/excellence-baseline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ladder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RUNG: '4'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+
+      - name: Build DriveMate's Stockport pack exactly as the app build does
+        run: |
+          set -e
+          case "$RUNG" in 1|2|3|4) ;; *) echo "rung must be 1-4"; exit 1;; esac
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          python3 tools/fetch_pinned_map.py
+          python3 tools/prepare_dmtiles_pilot.py
+          python3 tools/prepare_stockport_unified_app.py
+
+      - name: Same snapshot for the other engines (pack area, complete ways)
+        run: |
+          set -e
+          mkdir -p data results
+          cd stockport-unified-work
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          from prepare_stockport_unified import open_asset, MANIFEST_SHA, TAG, BBOX
+          raw = open_asset("manifest.json").read(100_001)
+          assert hashlib.sha256(raw).hexdigest() == MANIFEST_SHA, "manifest mismatch"
+          m = json.loads(raw); full = hashlib.sha256()
+          with open("../data/uk.osm.pbf", "wb") as out:
+              for part in m["parts"]:
+                  with open_asset(part["name"]) as r:
+                      while (chunk := r.read(4 << 20)):
+                          full.update(chunk); out.write(chunk)
+          assert full.hexdigest() == m["sha256"], "UK source integrity"
+          subprocess.run(["osmium", "extract", "-b", BBOX, "-s", "complete_ways", "-o", "../data/clip.osm.pbf",
+                          "--overwrite", "../data/uk.osm.pbf"], check=True)
+          open("../results/snapshot.txt", "w").write(f"{TAG} sha256 {m['sha256']} bbox {BBOX}\n")
+          PY
+          cd ..
+          rm data/uk.osm.pbf
+          ls -l data
+          python3 lab/navigation/ladder.py pairs data/clip.osm.pbf "$RUNG" > results/pairs.json
+          python3 -c "import json;print(len(json.load(open('results/pairs.json'))),'pairs')"
+
+      - name: Start OSRM, Valhalla and GraphHopper
+        run: |
+          set -e
+          O=ghcr.io/project-osrm/osrm-backend:latest
+          V=ghcr.io/valhalla/valhalla:3.9.3
+          docker pull -q "$O"; docker pull -q "$V"
+          O=$(docker image inspect "$O" --format '{{index .RepoDigests 0}}')
+          V=$(docker image inspect "$V" --format '{{index .RepoDigests 0}}')
+          [[ "$O" =~ @sha256:[0-9a-f]{64}$ && "$V" =~ @sha256:[0-9a-f]{64}$ ]]
+          printf '%s\n%s\n' "$O" "$V" > results/engine-images.txt
+          git rev-parse HEAD > results/commit.txt
+          sha256sum data/clip.osm.pbf results/pairs.json > results/input-sha256.txt
+          uname -a > results/host.txt
+          java -version >> results/host.txt 2>&1
+          osmium --version >> results/host.txt
+          mkdir -p data/osrm data/valhalla
+          cp data/clip.osm.pbf data/osrm/clip.osm.pbf
+          docker run --rm -v "$PWD/data/osrm:/data" "$O" osrm-extract -p /opt/car.lua /data/clip.osm.pbf > /dev/null
+          docker run --rm -v "$PWD/data/osrm:/data" "$O" osrm-partition /data/clip.osrm > /dev/null
+          docker run --rm -v "$PWD/data/osrm:/data" "$O" osrm-customize /data/clip.osrm > /dev/null
+          docker run -d --name osrm -p 5000:5000 -v "$PWD/data/osrm:/data" "$O" osrm-routed --algorithm mld /data/clip.osrm
+          cp data/clip.osm.pbf data/valhalla/clip.osm.pbf
+          docker run --rm -v "$PWD/data/valhalla:/data" --entrypoint valhalla_build_config "$V" \
+            --mjolnir-tile-dir /data/tiles --httpd-service-listen tcp://0.0.0.0:8002 > data/valhalla/valhalla.json
+          docker run --rm -v "$PWD/data/valhalla:/data" --entrypoint valhalla_build_tiles "$V" -c /data/valhalla.json /data/clip.osm.pbf > /dev/null
+          docker run -d --name valhalla -p 8002:8002 -v "$PWD/data/valhalla:/data" --entrypoint valhalla_service "$V" /data/valhalla.json 1
+          curl -fsL --retry 3 -o gh.jar https://github.com/graphhopper/graphhopper/releases/download/11.1/graphhopper-web-11.1.jar
+          curl -fsL --retry 3 -o gh-config.yml https://raw.githubusercontent.com/graphhopper/graphhopper/11.1/config-example.yml
+          sha256sum gh.jar gh-config.yml > results/graphhopper-sha256.txt
+          nohup "$JAVA_HOME_21_X64/bin/java" -Xmx3g -Ddw.graphhopper.datareader.file=data/clip.osm.pbf \
+            -Ddw.graphhopper.graph.location=data/gh -jar gh.jar server gh-config.yml > data/gh.log 2>&1 &
+          for i in $(seq 1 90); do
+            curl -sf "http://localhost:5000/nearest/v1/driving/-2.158,53.408" >/dev/null \
+              && curl -sf "http://localhost:8002/status" >/dev/null \
+              && curl -sf "http://localhost:8989/info" >/dev/null && break
+            sleep 2
+          done
+          curl -sf "http://localhost:8989/info" >/dev/null || { tail -40 data/gh.log; exit 1; }
+
+      - name: Route the pairs with the three reference engines
+        run: |
+          set -e
+          cd lab/navigation
+          for e in osrm valhalla graphhopper; do
+            python3 run_queries.py $e ../../results/pairs.json ../../results/$e.json
+          done
+
+      - name: Routing engine unit tests
+        run: |
+          ./gradlew --no-daemon :app:testDebugUnitTest --tests '*DmTileEngine*' --tests '*TurnPenalty*' \
+            --tests '*RoadUsePenalty*' --tests '*RouteDelays*' --tests '*RouteCandidates*' --tests '*RoutePreferences*' --tests '*DmTileLazyParse*' \
+            > results/engine-unit.log 2>&1 || { cat results/engine-unit.log; exit 1; }
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t = f = 0
+          for x in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+              r = ET.parse(x).getroot(); t += int(r.get('tests')); f += int(r.get('failures')) + int(r.get('errors'))
+              for c in r.iter('testcase'):
+                  for bad in list(c.findall('failure')) + list(c.findall('error')):
+                      print('FAILED', c.get('classname'), c.get('name'), (bad.get('message') or '')[:300])
+          print(f'ENGINE_UNIT_TESTS {t} tests, {f} failed')
+          raise SystemExit(1 if f or not t else 0)
+          PY
+      - name: Route the pairs with DriveMate's engine
+        run: |
+          NAVLAB_FAULTS="" NAVLAB_PAIRS="$PWD/results/pairs.json" NAVLAB_PACK="$PWD/app/src/main/assets/dmtiles-stockport" \
+            NAVLAB_OUT="$PWD/results/drivemate.json" \
+            ./gradlew --no-daemon :app:testDebugUnitTest --tests '*NavLabRunnerTest' -i > results/drivemate-run.log 2>&1 || { tail -100 results/drivemate-run.log; exit 1; }
+          test -f results/drivemate.json
+
+      - name: Score
+        run: |
+          pip install -q osmium
+          python3 -m pip freeze > results/python-dependencies.txt
+          python3 lab/navigation/diagnose.py data/clip.osm.pbf results "$RUNG" --md results/diagnose.md --json results/diagnose.json > /dev/null
+          python3 lab/navigation/ladder.py score results "$RUNG" --md results/ladder.md --json results/ladder.json
+          cat results/ladder.md results/diagnose.md >> "$GITHUB_STEP_SUMMARY"
+          cat results/diagnose.md
+          # Roads, turn restrictions and barriers only (small), so the diagnosis can be redone without a new run.
+          osmium tags-filter data/clip.osm.pbf w/highway r/type=restriction n/barrier -o results/roads.osm.pbf --overwrite
+          # Preserve the integrity of derived observations; diagnostic only.
+          sha256sum results/*.json > results/result-sha256.txt
+          cat results/engine-images.txt results/input-sha256.txt results/graphhopper-sha256.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Engine logs
+        if: failure()
+        run: |
+          docker logs osrm 2>&1 | tail -20 || true
+          docker logs valhalla 2>&1 | tail -20 || true
+          tail -30 data/gh.log 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: excellence-baseline-diagnostic
+          path: results/
+          retention-days: 30
