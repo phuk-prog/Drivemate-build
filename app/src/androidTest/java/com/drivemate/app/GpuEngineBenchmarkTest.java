@@ -139,11 +139,19 @@ public class GpuEngineBenchmarkTest {
             r.put("persistentRoute", verifyRouteProgress(ins, map, gl, route.metres));
             // A busy shared test machine slows everything: a fixed piece of work, timed, says how busy it was.
             r.put("machineMs", machineMs());
-            r.put("panZoom", median(ins, map, gl, (m, t) -> m.setCamera(
-                    new GeoMath.Point(c.lat + .004 * Math.sin(t * Math.PI * 2), c.lon + .008 * t), 17 - 2 * Math.sin(t * Math.PI), 0)));
-            r.put("tiltRotate", median(ins, map, gl, (m, t) -> m.setBrowseCamera(
-                    new GeoMath.Point(c.lat + .001 * t, c.lon), 17.5, 360 * t, 55 * Math.sin(t * Math.PI), 360 * t)));
-            r.put("zoomSweep", median(ins, map, gl, (m, t) -> m.setCamera(c, 12 + 8 * t, 0)));
+            Move panZoom = (m, t) -> m.setCamera(
+                    new GeoMath.Point(c.lat + .004 * Math.sin(t * Math.PI * 2), c.lon + .008 * t), 17 - 2 * Math.sin(t * Math.PI), 0);
+            Move tiltRotate = (m, t) -> m.setBrowseCamera(
+                    new GeoMath.Point(c.lat + .001 * t, c.lon), 17.5, 360 * t, 55 * Math.sin(t * Math.PI), 360 * t);
+            Move zoomSweep = (m, t) -> m.setCamera(c, 12 + 8 * t, 0);
+            r.put("panZoom", median(ins, map, gl, panZoom));
+            r.put("tiltRotate", median(ins, map, gl, tiltRotate));
+            r.put("zoomSweep", median(ins, map, gl, zoomSweep));
+            JSONObject ab = new JSONObject();
+            ab.put("panZoom", pairedAB(ins, map, gl, panZoom));
+            ab.put("tiltRotate", pairedAB(ins, map, gl, tiltRotate));
+            ab.put("zoomSweep", pairedAB(ins, map, gl, zoomSweep));
+            r.put("pairedAB", ab);
             r.put("machineMsAfter", machineMs());
             // Fixed camera matrix on the actual renderer. Regional fixture is not national coverage.
             JSONArray detail = new JSONArray();
@@ -377,6 +385,26 @@ public class GpuEngineBenchmarkTest {
         long deadline = SystemClock.elapsedRealtime() + 10000;
         while (SystemClock.elapsedRealtime() < deadline && gl.renderedRouteProgress() != expected) SystemClock.sleep(20);
         assertTrue("render thread did not consume progress " + progress, gl.renderedRouteProgress() == expected);
+    }
+
+    /**
+     * Same machine, same job, alternating: A (this round's improvements off) then B (on), three times each, in turn
+     * so a slow stretch of the shared machine hits both alike. Reports the middle value of each and B/A.
+     */
+    private static JSONObject pairedAB(Instrumentation ins, DriveMap map, GlBaseView gl, Move move) throws Exception {
+        JSONObject[] off = new JSONObject[3], on = new JSONObject[3];
+        try {
+            for (int i = 0; i < 3; i++) {
+                GlBaseView.improvements = false; SystemClock.sleep(1500); off[i] = scenario(ins, map, gl, 4000, move);
+                GlBaseView.improvements = true;  SystemClock.sleep(1500); on[i] = scenario(ins, map, gl, 4000, move);
+            }
+        } finally { GlBaseView.improvements = true; }
+        JSONObject a = middle(off), b = middle(on), ratio = new JSONObject();
+        for (String k : new String[]{"drawP50Ms", "drawP95Ms", "drawWorstMs", "gapP95Ms", "gaps50", "glSubmissionFps", "uiJanky"}) {
+            double x = a.getDouble(k), y = b.getDouble(k);
+            ratio.put(k, x == 0 ? (y == 0 ? 1.0 : 99.0) : Math.round(y / x * 100) / 100.0);
+        }
+        return new JSONObject().put("off", a).put("on", b).put("onOverOff", ratio);
     }
 
     /** Three fixed-duration repeats, all with GPU X enabled. No misleading partial A/B flag. */
