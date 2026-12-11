@@ -390,6 +390,13 @@ public final class DmTileEngine {
         if(tags==null)throw new RoutePreferences.UnavailableException();
         return preferences.allows(tags.optString("highway"),tags.optString("route"),tags.optString("surface"),tags.optString("tracktype"),tags.optString("toll"));
     }
+    /** Road-use penalty per way (service roads, bus streets), read from its tags once. See {@link RoadUsePenalty}. */
+    private final Map<Long,double[]> roadUseCache=new java.util.concurrent.ConcurrentHashMap<>();
+    private double searchSeconds(String cell,long way,double seconds,double metres)throws Exception{
+        double[] p=roadUseCache.get(way);
+        if(p==null){p=RoadUsePenalty.profile(load(cell).roadTags(way));roadUseCache.put(way,p);}
+        return RoadUsePenalty.apply(p,seconds,metres);
+    }
     static final double SNAP_RADIUS_METRES=350;
     /** Junctions tried at each end before giving up; the nearest can be in an isolated pocket. */
     static final int START_CANDIDATES=12,END_CANDIDATES=6,MAX_ATTEMPTS=16;
@@ -459,7 +466,7 @@ public final class DmTileEngine {
                 if(preferences.any()&&!edgeAllowed(load(here.cell),way,preferences))continue;
                 if(s.edge!=0&&!LocalRoutingPilot.allowed(s.prev,dst,way,rs))continue;
                 double length=here.eLen[i],seconds=here.eSec[i];if(length<=0||seconds<=0)throw new IOException("Invalid edge");
-                double cost=s.cost+seconds*(penalisedWays!=null&&penalisedWays.contains(way)?AlternativeRoutes.PENALTY_FACTOR:1.0);if(cost+1e-7>=best.getOrDefault(id,Double.POSITIVE_INFINITY))continue;
+                double cost=s.cost+searchSeconds(here.cell,way,seconds,length)*(penalisedWays!=null&&penalisedWays.contains(way)?AlternativeRoutes.PENALTY_FACTOR:1.0);if(cost+1e-7>=best.getOrDefault(id,Double.POSITIVE_INFINITY))continue;
                 String nextCell=here.eCell[i];if(allowed!=null&&!allowed.contains(nextCell))continue;
                 Node next=load(nextCell).nodes.get(dst);if(next==null)throw new IOException("Broken cross-tile connection");
                 if(s.parent==null&&!StartSnap.allowsDeparture(travelBearing,GeoMath.bearingDegrees(here.point,next.point)))continue;
