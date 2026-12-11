@@ -25,6 +25,8 @@ public final class DmTileEngine {
     /** A* guide speed: above the UK's 70 mph (113 km/h) limit, so routes stay optimal, but far less search than 160. */
     static final double HEURISTIC_KMH=130;
     public static final class CoverageException extends IOException{CoverageException(String s){super(s);}}
+    /** A search that ran out of road: every junction it could reach is in {@link #reach} and none was the goal. */
+    private static final class ExhaustedException extends IOException{final Set<Long> reach;ExhaustedException(Set<Long> reach){super("No connected route inside pilot limits");this.reach=reach;}}
     private static void checkCancelled()throws InterruptedIOException{if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("DriveMate work cancelled");}
     static byte[] read(InputStream input,int max)throws IOException{
         try(InputStream in=input;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){checkCancelled();if(out.size()+n>max)throw new IOException("Tile size exceeds limit");out.write(b,0,n);}return out.toByteArray();}
@@ -429,7 +431,10 @@ public final class DmTileEngine {
     }
     static final double SNAP_RADIUS_METRES=350;
     /** Junctions tried at each end before giving up; the nearest can be in an isolated pocket. */
-    static final int START_CANDIDATES=12,END_CANDIDATES=6,MAX_ATTEMPTS=16;
+    /** Nearest junctions tried at each end, by rank. A start or finish inside a pocket a car cannot leave (a road closed to
+     *  motor vehicles on the only way out) has many dead junctions nearer than the first one a car can use; the ladder
+     *  found 3 of 30 rung-3 pairs with 45+ of them. Searches that run out of road are remembered so a pocket costs one search. */
+    static final int START_CANDIDATES=80,END_CANDIDATES=80,MAX_ATTEMPTS=40;
     static final class State{
         final Node node;final long edge,way,prev;final double cost,distance,priority;final State parent;
         /** Real travel seconds along this path. cost may also include search-only penalties and is not shown to the driver. */
@@ -468,14 +473,19 @@ public final class DmTileEngine {
         long began=SystemClock.elapsedRealtime();
         List<Node> starts=nearestCandidates(start,allowed,true,travelBearing,START_CANDIDATES,preferences),ends=nearestCandidates(finish,allowed,false,Double.NaN,END_CANDIDATES,preferences);
         // Try the nearest junctions first; if one end sits in an isolated pocket of the graph, try the next.
-        CoverageException lastFailure=null;int attempts=0;
-        for(int sum=0;sum<=START_CANDIDATES+END_CANDIDATES-2&&attempts<MAX_ATTEMPTS;sum++){
+        IOException lastFailure=null;int attempts=0;List<Set<Long>> exhausted=new ArrayList<>();
+        for(int sum=0;sum<=starts.size()+ends.size()-2&&attempts<MAX_ATTEMPTS;sum++){
             for(int i=Math.min(sum,starts.size()-1);i>=0&&attempts<MAX_ATTEMPTS;i--){
                 int j=sum-i;if(j<0||j>=ends.size())continue;
                 if(SystemClock.elapsedRealtime()-began>=25000)throw lastFailure!=null?lastFailure:new CoverageException("No connected route inside pilot limits");
                 Node a=starts.get(i),b=ends.get(j);if(a.id==b.id)continue;
+                // An earlier search from a junction that reaches a also ran out of road without reaching b: skip.
+                boolean doomed=false;for(Set<Long> reach:exhausted)if(reach.contains(a.id)&&!reach.contains(b.id)){doomed=true;break;}
+                if(doomed)continue;
                 attempts++;
-                try{return searchRoute(a,b,allowed,penalisedWays,began,travelBearing,preferences);}catch(CoverageException noPath){lastFailure=noPath;}
+                try{return searchRoute(a,b,allowed,penalisedWays,began,travelBearing,preferences);}
+                catch(ExhaustedException out){lastFailure=new CoverageException(out.getMessage());exhausted.add(out.reach);}
+                catch(CoverageException noPath){lastFailure=noPath;}
             }
         }
         if(lastFailure==null)throw new IOException("Same snapped junction");
@@ -484,10 +494,11 @@ public final class DmTileEngine {
     private Route searchRoute(Node a,Node b,Set<String> allowed,Set<Long> penalisedWays,long began,double travelBearing,RoutePreferences preferences)throws Exception{
         Map<String,Long> lower=planner.lowerBounds(b.cell);
         PriorityQueue<State> q=new PriorityQueue<>(Comparator.comparingDouble(s->s.priority));LongCostTable best=new LongCostTable();
-        q.add(new State(a,0,0,0,0,0,0,null));best.put(0L,0.0);int count=0;
+        q.add(new State(a,0,0,0,0,0,0,null));best.put(0L,0.0);int count=0;Set<Long> visited=new HashSet<>();
         while(!q.isEmpty()&&count<MAX_NODES&&best.size()<180000&&q.size()<160000&&SystemClock.elapsedRealtime()-began<25000){
             checkCancelled();
             State s=q.poll();if(s.cost>best.getOrDefault(s.edge,Double.POSITIVE_INFINITY)+1e-7)continue;
+            visited.add(s.node.id);
             if(s.node.id==b.id){android.util.Log.i("DriveMateRoute","search "+count+" junctions, "+(SystemClock.elapsedRealtime()-began)+" ms");addJunctionDelays(s);return new Route(s,count,SystemClock.elapsedRealtime()-began);}
             count++;List<long[]> rs=rules(s);
             Node here=s.node;here.parse();
@@ -504,7 +515,9 @@ public final class DmTileEngine {
                 if(cost+1e-7>=best.getOrDefault(id,Double.POSITIVE_INFINITY))continue;
                 best.put(id,cost);State ns=new State(next,id,way,s.node.id,cost,s.distance+length,cost+Math.max(GeoMath.distance(next.point,b.point)*3.6/HEURISTIC_KMH,lower.getOrDefault(next.cell,0L)/1000.0),s);ns.real=s.real+seconds;q.add(ns);
             }
-        }throw new CoverageException("No connected route inside pilot limits");
+        }
+        if(q.isEmpty())throw new ExhaustedException(visited);
+        throw new CoverageException("No connected route inside pilot limits");
     }
     public synchronized List<JSONArray> search(String query,Set<String> cells)throws Exception{return search(query,cells,20);}
     /** Best matches first within each cell (see {@link PlacePrefixIndex#findRanked}), at most {@code limit} in total. */
