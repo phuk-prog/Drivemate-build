@@ -88,7 +88,7 @@ public class NavLabDriveTest {
                         .put("ms", Math.round(ms * 100) / 100.0);
             }
             rows.put(row);
-            relieveMemory(rows.length());
+            // work-around removed on this branch: the fix must hold the heap by itself
         }
         Log.i(TAG, "ROUTES " + ok + "/" + rows.length());
 
@@ -172,7 +172,7 @@ public class NavLabDriveTest {
                     ? (Object) (Math.round(100.0 * (now / base - 1.0) * 100) / 100.0) : JSONObject.NULL);
             row.put("heading_used", false);
             rows.put(row);
-            relieveMemory(rows.length());
+            // work-around removed on this branch: the fix must hold the heap by itself
         }
         JSONObject out = new JSONObject().put("engine", "drivemate-app").put("version", "app 2.3.26, emulator, offline")
                 .put("faults", rows.length()).put("ok", ok).put("rows", rows);

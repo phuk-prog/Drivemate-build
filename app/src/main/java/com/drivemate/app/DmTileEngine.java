@@ -168,16 +168,29 @@ public final class DmTileEngine {
         /** Big sections (road geometry and tags, places, roadside records) are parsed only when something asks for them:
          *  routing needs just the junction graph, and these were about two thirds of every tile's JSON. */
         private final Lazy features,places,roadsideNodes,enforcement;
-        JSONArray features()throws JSONException{return features.get();}
-        JSONArray places()throws JSONException{return places.get();}
-        JSONArray roadsideNodes()throws JSONException{return roadsideNodes.get();}
-        JSONArray enforcement()throws JSONException{return enforcement.get();}
+        /** The engine whose cache holds this tile; told when a section is parsed, so the byte budget holds while a call
+         *  scans tile after tile (null for the halves of a joined tile, which are never cached on their own). */
+        private DmTileEngine owner;
+        private JSONArray section(Lazy l)throws JSONException{boolean was=l.parsed();JSONArray a=l.get();if(!was&&owner!=null)owner.enforce(this);return a;}
+        JSONArray features()throws JSONException{return section(features);}
+        JSONArray places()throws JSONException{return section(places);}
+        JSONArray roadsideNodes()throws JSONException{return section(roadsideNodes);}
+        JSONArray enforcement()throws JSONException{return section(enforcement);}
         private PlacePrefixIndex placeIndex;
         private Map<Long,JSONObject> roadTags;
         JSONObject roadTags(long way)throws JSONException{
-            if(roadTags==null){roadTags=new HashMap<>();JSONArray all=features();for(int i=0;i<all.length();i++){JSONArray f=all.getJSONArray(i);roadTags.put(f.getLong(0),f.getJSONObject(1));}}
+            if(roadTags==null){roadTags=new HashMap<>();JSONArray all=features();for(int i=0;i<all.length();i++){JSONArray f=all.getJSONArray(i);roadTags.put(f.getLong(0),f.getJSONObject(1));}if(owner!=null)owner.enforce(this);}
             return roadTags.get(way);
         }
+        /** Estimated heap bytes of this tile as it is now: junction graph, section text, parsed sections and indexes. */
+        long weight(){
+            long w=(long)nodes.size()*NODE_BYTES+features.weight()+places.weight()+roadsideNodes.weight()+enforcement.weight();
+            if(roadTags!=null)w+=roadTags.size()*ROAD_TAG_BYTES;
+            if(placeIndex!=null)w+=(long)places.textBytes*PLACE_INDEX_PERCENT/100;
+            return w;
+        }
+        /** Drops what can be rebuilt from the section text (parsed trees and the indexes built from them). The junction graph stays. */
+        void strip(){features.release();places.release();roadsideNodes.release();enforcement.release();roadTags=null;placeIndex=null;}
         private Node[] latitudeIndex;
         Node[] latitudeIndex(){
             if(latitudeIndex==null){latitudeIndex=nodes.values().toArray(new Node[0]);Arrays.sort(latitudeIndex,Comparator.comparingDouble(n->n.point.lat));}
@@ -221,14 +234,25 @@ public final class DmTileEngine {
     /** A JSON array parsed on first use. A limit above zero is the most rows allowed (checked when parsed). */
     static final class Lazy{
         private String text;private JSONArray value;private final int limit;
+        /** Length of the section text. The text is kept after parsing, so the parsed tree can be dropped and parsed again. */
+        private int textBytes;
         Lazy(JSONArray v){this(v,-1);}
         Lazy(JSONArray v,int limit){value=v;this.limit=limit;}
-        Lazy(String text,int limit){this.text=text;this.limit=limit;}
+        Lazy(String text,int limit){this.text=text;this.limit=limit;textBytes=text==null?0:text.length();}
+        boolean parsed(){return value!=null;}
+        /** Estimated heap bytes: the text plus the parsed tree (org.json trees measured at 3.7 to 4.3 times the text on the emulator). */
+        long weight(){
+            long w=text==null?0:text.length();
+            if(value!=null)w+=text!=null?(long)textBytes*PARSED_PERCENT/100:(long)value.length()*ROW_BYTES;
+            return w;
+        }
+        /** Forgets the parsed tree when the text is still there to build it again; the next get() parses the same text to the same rows. */
+        void release(){if(text!=null)value=null;}
         interface Source{JSONArray build()throws JSONException;}
         private Source source;
         Lazy(Source source,int limit){this.source=source;this.limit=limit;}
         JSONArray get()throws JSONException{
-            if(value==null&&text!=null){value=new JSONArray(text);text=null;}
+            if(value==null&&text!=null)value=new JSONArray(text);
             if(value==null&&source!=null){value=source.build();source=null;}
             if(value!=null&&limit>0&&value.length()>limit)throw new JSONException("Road intelligence exceeds cell budget");
             return value;
@@ -267,9 +291,9 @@ public final class DmTileEngine {
         checkCancelled();
         Tile old=cache.get(k);if(old!=null)return old;
         java.lang.ref.SoftReference<Tile> soft=kept.remove(k);Tile reused=soft==null?null:soft.get();
-        if(reused!=null){putCache(k,reused);return reused;}
+        if(reused!=null){putCache(k,reused);enforce(reused);return reused;}
         Tile t=parts!=null?mergeParts(k):fromVerified(k);
-        putCache(k,t);return t;
+        putCache(k,t);enforce(t);return t;
     }
     private Tile fromVerified(String k)throws Exception{
         byte[] decoded=decodeBytes(k);
@@ -291,7 +315,7 @@ public final class DmTileEngine {
         if(cache.size()>=MAX_TILES){Iterator<Map.Entry<String,Tile>> it=cache.entrySet().iterator();boolean removed=false;
             while(it.hasNext()){Map.Entry<String,Tile> e=it.next();if(!pinned.contains(e.getKey())){keep(e.getKey(),e.getValue());it.remove();removed=true;break;}}
             if(!removed)throw new CoverageException("Pilot cache limit");}
-        cache.put(k,t);
+        t.owner=this;cache.put(k,t);
     }
     /** Route scans (intelligence, tags, legal turns, junctions) and the next reroute reuse tiles already parsed.
      *  A parsed tile is large: holding even 4 firmly ran the test phone's 192 MB heap out of memory. So after each
@@ -305,6 +329,51 @@ public final class DmTileEngine {
     private void trimCache(){
         Iterator<Map.Entry<String,Tile>> it=cache.entrySet().iterator();
         while(it.hasNext()){Map.Entry<String,Tile> e=it.next();if(!pinned.contains(e.getKey())){keep(e.getKey(),e.getValue());it.remove();}}
+        trimKept();
+    }
+    /* Memory budgets, in estimated heap bytes (see Tile.weight). The cache used to be limited by tile COUNT (MAX_TILES=24), but a
+     * parsed tile is anywhere from a few KB to over 25 MB (a Stockport tile with 8,000 junctions: about 9 MB of graph and 13 MB of
+     * parsed ways), and the whole Stockport pack has only 11 tiles. So the count never limited anything: one route held 6 to 10 parsed tiles
+     * (100 to 190 MB, the whole 192 MB heap) and afterwards 8 to 12 more were kept softly, which held the heap near 134 MB between routes.
+     *  ACTIVE: parsed sections of the least recently used tiles are dropped (and rebuilt from their text if needed again) beyond this.
+     *  HARD:   whole tiles (junction graphs too) are dropped beyond this, least recently used first.
+     *  SOFT:   what is kept softly between calls, which the system may free earlier. */
+    static final long ACTIVE_BUDGET=56L<<20,HARD_BUDGET=96L<<20,SOFT_BUDGET=32L<<20;
+    /** Measured on the emulator: about 0.7 to 1.2 KB of heap per junction; parsed sections 3.7 to 4.3 times their text. */
+    static final int NODE_BYTES=900,PARSED_PERCENT=450,ROW_BYTES=400,ROAD_TAG_BYTES=96,PLACE_INDEX_PERCENT=150;
+    private long activeBudget=ACTIVE_BUDGET,hardBudget=HARD_BUDGET,softBudget=SOFT_BUDGET,peakBytes;
+    /** For tests: replaces the budgets (use Long.MAX_VALUE for none). */
+    synchronized void setBudgets(long active,long hard,long soft){activeBudget=active;hardBudget=hard;softBudget=soft;}
+    /** Estimated heap bytes of the tiles held firmly. */
+    public synchronized long cachedBytes(){long n=0;for(Tile t:cache.values())n+=t.weight();return n;}
+    /** Estimated heap bytes of the tiles held only softly. */
+    synchronized long keptBytes(){long n=0;for(java.lang.ref.SoftReference<Tile> r:kept.values()){Tile t=r.get();if(t!=null)n+=t.weight();}return n;}
+    /** Highest value cachedBytes() reached since the last call, checked whenever a tile is loaded or a section parsed. */
+    synchronized long takePeakBytes(){long p=peakBytes;peakBytes=0;return p;}
+    /** Brings the firmly held tiles back under the budgets. {@code busy} (the tile in use) and pinned tiles are never touched. */
+    private void enforce(Tile busy){
+        long total=cachedBytes();peakBytes=Math.max(peakBytes,total);
+        if(total>activeBudget)for(Map.Entry<String,Tile> e:cache.entrySet()){
+            Tile t=e.getValue();if(t==busy||pinned.contains(e.getKey()))continue;
+            long before=t.weight();t.strip();total-=before-t.weight();
+            if(total<=activeBudget)break;
+        }
+        if(total>hardBudget){
+            Iterator<Map.Entry<String,Tile>> it=cache.entrySet().iterator();
+            while(it.hasNext()&&total>hardBudget){
+                Map.Entry<String,Tile> e=it.next();if(e.getValue()==busy||pinned.contains(e.getKey()))continue;
+                total-=e.getValue().weight();keep(e.getKey(),e.getValue());it.remove();
+            }
+            trimKept();
+        }
+    }
+    /** Keeps the softly held tiles within SOFT_BUDGET: oldest first, drop their parsed sections, then forget them. */
+    private void trimKept(){
+        long total=0;List<Tile> alive=new ArrayList<>();
+        for(java.lang.ref.SoftReference<Tile> r:kept.values()){Tile t=r.get();if(t!=null){alive.add(t);total+=t.weight();}}
+        for(Tile t:alive){if(total<=softBudget)return;long before=t.weight();t.strip();total-=before-t.weight();}
+        Iterator<java.lang.ref.SoftReference<Tile>> it=kept.values().iterator();
+        while(it.hasNext()&&total>softBudget){Tile t=it.next().get();if(t!=null)total-=t.weight();it.remove();}
     }
     /** Drops every parsed tile (the system is short of memory). */
     public synchronized void releaseMemory(){pinned.clear();cache.clear();kept.clear();}
