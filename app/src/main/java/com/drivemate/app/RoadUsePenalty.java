@@ -6,10 +6,11 @@ import org.json.JSONObject;
  * Search-only cost for roads a car should use to reach a place on them, not as a shortcut. It changes which route
  * is chosen, never the travel time shown to the driver ({@link DmTileEngine.State#real} keeps the real seconds).
  * <ul>
- * <li>Minor roads are searched no faster than the class speeds of the OSRM car profile, even when a posted maxspeed
- * would make them as fast as a main road: service roads (car parks, yards, access roads) {@link #SERVICE_SEARCH_KMH},
- * residential and unclassified {@link #MINOR_SEARCH_KMH}, living streets {@link #LIVING_STREET_SEARCH_KMH}. Through
- * journeys then keep to the main roads instead of cutting through side streets.</li>
+ * <li>Service roads (car parks, yards, access roads) are searched no faster than {@link #SERVICE_SEARCH_KMH} (the
+ * OSRM car profile's service speed) and living streets no faster than {@link #LIVING_STREET_SEARCH_KMH}, even when a
+ * posted maxspeed would make them as fast as a street.</li>
+ * <li>Residential and unclassified roads cost {@link #MINOR_FACTOR} times their time, a mild preference for main
+ * roads on through journeys that still lets a route use a short side street.</li>
  * <li>Bus streets ({@code bus} or {@code psv = designated}, with no explicit car permission): searched at
  * {@link #BUS_STREET_FACTOR} times their cost, so they are used only when the destination is on one.</li>
  * </ul>
@@ -18,7 +19,7 @@ import org.json.JSONObject;
  */
 final class RoadUsePenalty {
     static final double SERVICE_SEARCH_KMH = 15.0;
-    static final double MINOR_SEARCH_KMH = 25.0;
+    static final double MINOR_FACTOR = 1.3;
     static final double LIVING_STREET_SEARCH_KMH = 10.0;
     static final double BUS_STREET_FACTOR = 10.0;
     /** No penalty: {minimum search seconds per metre, cost factor}. */
@@ -37,10 +38,10 @@ final class RoadUsePenalty {
     static double[] profile(String highway, String bus, String psv, String access, String vehicle,
                             String motorVehicle, String motorcar) {
         double kmh = "service".equals(highway) ? SERVICE_SEARCH_KMH
-                : "residential".equals(highway) || "unclassified".equals(highway) ? MINOR_SEARCH_KMH
                 : "living_street".equals(highway) ? LIVING_STREET_SEARCH_KMH : 0.0;
         double minSecondsPerMetre = kmh > 0 ? 3.6 / kmh : 0.0;
-        double factor = busStreet(bus, psv, access, vehicle, motorVehicle, motorcar) ? BUS_STREET_FACTOR : 1.0;
+        double factor = ("residential".equals(highway) || "unclassified".equals(highway)) ? MINOR_FACTOR : 1.0;
+        if (busStreet(bus, psv, access, vehicle, motorVehicle, motorcar)) factor *= BUS_STREET_FACTOR;
         return minSecondsPerMetre == 0.0 && factor == 1.0 ? NONE : new double[]{minSecondsPerMetre, factor};
     }
 
