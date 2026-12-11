@@ -41,6 +41,7 @@ class Reader(osmium.SimpleHandler):
         super().__init__()
         self.box = box
         self.ways, self.restrictions, self.barriers = {}, [], {}
+        self.via_way_restrictions = []
 
     def node(self, n):
         b = n.tags.get('barrier')
@@ -69,6 +70,11 @@ class Reader(osmium.SimpleHandler):
         for x in r.members:
             if x.role in m:
                 m[x.role].append((x.type, x.ref))
+        via_ways = [ref for ty, ref in m['via'] if ty == 'w']
+        if len(m['from']) == 1 and len(m['to']) == 1 and via_ways:
+            self.via_way_restrictions.append({'id': r.id, 'kind': kind, 'from': m['from'][0][1], 'vias': via_ways,
+                                              'to': m['to'][0][1]})
+            return
         if len(m['from']) == 1 and len(m['to']) == 1 and len(m['via']) == 1 and m['via'][0][0] == 'n':
             self.restrictions.append({'id': r.id, 'kind': kind, 'from': m['from'][0][1], 'via': m['via'][0][1],
                                       'to': m['to'][0][1]})
@@ -189,6 +195,36 @@ class Net:
             return math.degrees(math.atan2((q[2] - p[2]) * math.cos(math.radians(p[1])), q[1] - p[1]))
         return abs((bearing(here, nxt) - bearing(prev, here) + 180) % 360 - 180) >= 135
 
+    def via_way_problems(self, seq, pts):
+        """no_* / only_* restrictions that run through connecting roads: from-road, via road(s), to-road."""
+        out, ways = [], [s[0] for s in seq]
+        for r in self.r.via_way_restrictions:
+            f, vias, t = r['from'], set(r['vias']), r['to']
+            if f not in self.r.ways or t not in self.r.ways or not vias <= set(self.r.ways):
+                continue
+            junction = set.intersection({n[0] for n in self.r.ways[f]['nodes']},
+                                        set().union(*({n[0] for n in self.r.ways[v]['nodes']} for v in vias)))
+            for i, w in enumerate(ways):
+                if w != f or i + 1 >= len(ways):
+                    continue
+                j = i + 1
+                nxt = ways[j]
+                if nxt == f:
+                    continue
+                entered = nxt in vias
+                while j < len(ways) and ways[j] in vias:
+                    j += 1
+                end = ways[j] if j < len(ways) else None
+                if r['kind'].startswith('no_'):
+                    bad = entered and end == t
+                else:
+                    bad = bool(junction) and self.shared_node(f, nxt) in junction and nxt not in vias and nxt != t \
+                        or entered and end is not None and end != t
+                if bad:
+                    out.append({'kind': 'banned-turn', 'restriction': r['id'], 'rule': r['kind'] + ' (via way)',
+                                'from_way': f, 'to_way': end if entered else nxt, 'at': ladder.latlon(*pts[seq[i + 1][2]])})
+        return out
+
     def problems(self, geometry):
         seq, pts = self.match(geometry)
         out = []
@@ -228,6 +264,7 @@ class Net:
                 if (r['kind'].startswith('no_') and r['to'] == b) or (r['kind'].startswith('only_') and r['to'] != b):
                     out.append({'kind': 'banned-turn', 'restriction': r['id'], 'rule': r['kind'], 'from_way': a,
                                 'to_way': b, 'at': ladder.latlon(*pts[k])})
+        out.extend(self.via_way_problems(seq, pts))
         passed = set()
         for wid in set(ways):
             passed |= {n[0] for n in self.r.ways[wid]['nodes']}

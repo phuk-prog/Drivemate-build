@@ -63,5 +63,42 @@ class DiagnoseTest(unittest.TestCase):
         self.assertEqual(self.kinds([1, 2, 4]), ['banned-turn', 'no-entry'])
 
 
+class ViaWayTest(unittest.TestCase):
+    """no_* / only_* restrictions that run through a connecting road (via way)."""
+    P = {1: (53.4000, -2.1600), 2: (53.4000, -2.1590), 3: (53.4003, -2.1590), 4: (53.4003, -2.1580),
+         5: (53.4000, -2.1580), 6: (53.3997, -2.1590)}
+
+    def net(self, kind):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name, 'v.osm.pbf')
+        w = osmium.SimpleWriter(str(path))
+        for nid, (lat, lon) in self.P.items():
+            w.add_node(osmium.osm.mutable.Node(id=nid, location=(lon, lat), version=1, tags={}))
+        for wid, nodes in ((10, [1, 2]), (11, [2, 3]), (12, [3, 4]), (13, [2, 5]), (14, [2, 6])):
+            w.add_way(osmium.osm.mutable.Way(id=wid, nodes=nodes, version=1, tags={'highway': 'residential'}))
+        w.add_relation(osmium.osm.mutable.Relation(
+            id=20, version=1, members=[('w', 10, 'from'), ('w', 11, 'via'), ('w', 12, 'to')],
+            tags={'type': 'restriction', 'restriction': kind}))
+        w.close()
+        r = diagnose.Reader(None)
+        r.apply_file(str(path), locations=True)
+        return diagnose.Net(r)
+
+    def kinds(self, net, nodes):
+        probs, _ = net.problems([list(self.P[n]) for n in nodes])
+        return sorted(p['kind'] for p in probs)
+
+    def test_no_turn_through_the_connector(self):
+        net = self.net('no_left_turn')
+        self.assertEqual(self.kinds(net, [1, 2, 3, 4]), ['banned-turn'])
+        self.assertEqual(self.kinds(net, [1, 2, 5]), [])
+
+    def test_only_turn_through_the_connector(self):
+        net = self.net('only_left_turn')
+        self.assertEqual(self.kinds(net, [1, 2, 3, 4]), [])
+        self.assertEqual(self.kinds(net, [1, 2, 5]), ['banned-turn'])
+
+
 if __name__ == '__main__':
     unittest.main()
