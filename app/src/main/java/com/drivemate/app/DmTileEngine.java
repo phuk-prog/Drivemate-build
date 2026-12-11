@@ -411,6 +411,11 @@ public final class DmTileEngine {
         if(p==null){p=RoadUsePenalty.profile(load(cell).roadTags(way));roadUseCache.put(way,p);}
         return RoadUsePenalty.apply(p,seconds,metres);
     }
+    /** Search cost of passing through a junction node: a traffic signal, signalled crossing or zebra costs its
+     *  {@link RouteDelays} seconds, so a route past twice as many signals loses to an equally quick one with fewer. */
+    private double nodeSearchSeconds(Node node)throws Exception{
+        return RouteDelays.seconds(RouteDelays.kind(load(node.cell).roadsideTags(node.id)));
+    }
     /** Adds {@link RouteDelays} to the real travel seconds along the found path. Shown ETA only: the search is done. */
     private void addJunctionDelays(State end)throws Exception{
         List<State> path=new ArrayList<>();for(State s=end;s!=null;s=s.parent)path.add(s);Collections.reverse(path);
@@ -510,12 +515,13 @@ public final class DmTileEngine {
             if(s.node.id==b.id){android.util.Log.i("DriveMateRoute","search "+count+" junctions, "+(SystemClock.elapsedRealtime()-began)+" ms");addJunctionDelays(s);return new Route(s,count,SystemClock.elapsedRealtime()-began);}
             count++;List<long[]> rs=rules(s);
             Node here=s.node;here.parse();
+            double nodeDelay=s.parent!=null?nodeSearchSeconds(here):0;
             for(int i=0;i<here.eId.length;i++){
                 long id=here.eId[i],dst=here.eDst[i],way=here.eWay[i];
                 if(preferences.any()&&!edgeAllowed(load(here.cell),way,preferences))continue;
                 if(s.edge!=0&&!LocalRoutingPilot.allowed(s.prev,dst,way,rs))continue;
                 double length=here.eLen[i],seconds=here.eSec[i];if(length<=0||seconds<=0)throw new IOException("Invalid edge");
-                double cost=s.cost+searchSeconds(here.cell,way,seconds,length)*(penalisedWays!=null&&penalisedWays.contains(way)?AlternativeRoutes.PENALTY_FACTOR:1.0);if(cost+1e-7>=best.getOrDefault(id,Double.POSITIVE_INFINITY))continue;
+                double cost=s.cost+(s.parent!=null?nodeDelay:0)+searchSeconds(here.cell,way,seconds,length)*(penalisedWays!=null&&penalisedWays.contains(way)?AlternativeRoutes.PENALTY_FACTOR:1.0);if(cost+1e-7>=best.getOrDefault(id,Double.POSITIVE_INFINITY))continue;
                 String nextCell=here.eCell[i];if(allowed!=null&&!allowed.contains(nextCell))continue;
                 Node next=load(nextCell).nodes.get(dst);if(next==null)throw new IOException("Broken cross-tile connection");
                 if(s.parent==null&&!StartSnap.allowsDeparture(travelBearing,GeoMath.bearingDegrees(here.point,next.point)))continue;
