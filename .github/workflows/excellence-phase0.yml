@@ -14,8 +14,10 @@ jobs:
         run: python3 -m unittest discover -s lab/excellence -p 'test_*.py' -v
       - name: Check target registry
         run: python3 lab/excellence/check_registry.py
-      - name: Test diagnostic evidence completeness
-        run: python3 -m unittest discover -s lab/navigation -p 'test_route_evidence.py' -v
+      - name: Test diagnostic evidence completeness and source-ID audit
+        run: |
+          python3 -m unittest discover -s lab/navigation -p 'test_route_evidence.py' -v
+          python3 -m unittest discover -s lab/navigation -p 'test_exact_route_audit.py' -v
   emulator-profile:
     runs-on: ubuntu-latest
     timeout-minutes: 30

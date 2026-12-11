@@ -140,6 +140,7 @@ jobs:
           sha256sum results/*.json > results/result-sha256.txt
           cat results/engine-images.txt results/input-sha256.txt results/graphhopper-sha256.txt | tee -a "$GITHUB_STEP_SUMMARY"
           python3 lab/navigation/route_evidence.py results --expected 50 | tee results/evidence-audit.json
+          python3 lab/navigation/exact_route_audit.py data/clip.osm.pbf results 4
       - name: Expanded diagnostic corpus (no acceptance promotion)
         run: |
           set -euo pipefail
@@ -154,6 +155,7 @@ jobs:
             ./gradlew --no-daemon :app:testDebugUnitTest --tests '*NavLabRunnerTest.routeSharedPairs' -i > results/extended/runner.log 2>&1 || { tail -100 results/extended/runner.log; exit 1; }
           python3 lab/navigation/diagnose.py data/clip.osm.pbf results/extended 5 --md results/extended/diagnose.md --json results/extended/diagnose.json > /dev/null
           python3 lab/navigation/route_evidence.py results/extended --expected 1000 | tee results/extended/evidence-audit.json
+          python3 lab/navigation/exact_route_audit.py data/clip.osm.pbf results/extended 5
           python3 lab/navigation/ladder.py score results/extended 5 --md results/extended/ladder.md --json results/extended/ladder.json
           cat results/extended/ladder.md >> "$GITHUB_STEP_SUMMARY"
       - name: Engine logs
