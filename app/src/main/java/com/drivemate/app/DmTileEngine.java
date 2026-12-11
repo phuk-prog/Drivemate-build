@@ -407,13 +407,17 @@ public final class DmTileEngine {
     /** Adds {@link RouteDelays} to the real travel seconds along the found path. Shown ETA only: the search is done. */
     private void addJunctionDelays(State end)throws Exception{
         List<State> path=new ArrayList<>();for(State s=end;s!=null;s=s.parent)path.add(s);Collections.reverse(path);
-        double extra=0;double[] lastAt=new double[4];Arrays.fill(lastAt,-1e9);
+        double extra=0,groupStart=-1e9,lastZebra=-1e9;int groupKind=RouteDelays.NONE;
         for(int i=0;i<path.size();i++){
             State s=path.get(i);s.real+=extra;
             if(i==0||i==path.size()-1)continue;
             double delay=0;
             int kind=RouteDelays.kind(load(s.node.cell).roadsideTags(s.node.id));
-            if(kind!=RouteDelays.NONE&&s.distance-lastAt[kind]>RouteDelays.MERGE_METRES){delay+=RouteDelays.seconds(kind);lastAt[kind]=s.distance;}
+            boolean signalled=kind==RouteDelays.SIGNAL||kind==RouteDelays.CROSSING_SIGNAL;
+            if(signalled){
+                if(s.distance-groupStart>RouteDelays.MERGE_METRES){delay+=RouteDelays.seconds(kind);groupStart=s.distance;groupKind=kind;}
+                else if(kind==RouteDelays.SIGNAL&&groupKind==RouteDelays.CROSSING_SIGNAL){delay+=RouteDelays.SIGNAL_SECONDS-RouteDelays.CROSSING_SIGNAL_SECONDS;groupKind=kind;}
+            }else if(kind==RouteDelays.ZEBRA&&s.distance-lastZebra>RouteDelays.MERGE_METRES){delay+=RouteDelays.ZEBRA_SECONDS;lastZebra=s.distance;}
             if(s.way!=path.get(i+1).way){
                 State before=path.get(i-1),after=path.get(i+1);
                 for(int j=i-1;j>0&&s.distance-path.get(j).distance<RouteDelays.TURN_ARM_METRES;j--)before=path.get(j-1);

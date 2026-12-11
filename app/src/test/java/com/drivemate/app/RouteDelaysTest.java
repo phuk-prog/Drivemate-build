@@ -87,8 +87,24 @@ public class RouteDelaysTest {
         side.put(4L, tags("highway", "traffic_signals"));
         DmTileEngine.Route r = route(nodes, new long[][]{{10, 1, 2, 3, 4, 5}}, side, 1, 5);
         double base = r.metres / (KMH / 3.6);
-        // one signal + one signalled crossing (different kinds count separately), the second signal is merged
-        assertEquals(base + RouteDelays.SIGNAL_SECONDS + RouteDelays.CROSSING_SIGNAL_SECONDS, r.seconds, 0.01);
+        // signal, its crossing and the second signal head are one junction: the signal delay is charged once
+        assertEquals(base + RouteDelays.SIGNAL_SECONDS, r.seconds, 0.01);
+    }
+
+    @Test public void crossingBeforeItsSignalIsUpgradedNotDoubled() throws Exception {
+        long[][] nodes = {{1, 0, 0}, {2, 0, 1000}, {3, 0, 1100}, {4, 0, 3000}};
+        Map<Long, JSONObject> side = new HashMap<>();
+        side.put(2L, tags("highway", "crossing", "crossing", "traffic_signals"));
+        side.put(3L, tags("highway", "traffic_signals"));
+        DmTileEngine.Route r = route(nodes, new long[][]{{10, 1, 2, 3, 4}}, side, 1, 4);
+        assertEquals(r.metres / (KMH / 3.6) + RouteDelays.SIGNAL_SECONDS, r.seconds, 0.01);
+    }
+
+    @Test public void zebraAddsItsOwnDelay() throws Exception {
+        Map<Long, JSONObject> side = new HashMap<>();
+        side.put(3L, tags("highway", "crossing", "crossing", "zebra"));
+        DmTileEngine.Route r = route(LINE, LINE_WAYS, side, 1, 5);
+        assertEquals(r.metres / (KMH / 3.6) + RouteDelays.ZEBRA_SECONDS, r.seconds, 0.01);
     }
 
     @Test public void startAndEndNodesCostNothing() throws Exception {
