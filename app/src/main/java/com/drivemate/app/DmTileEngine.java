@@ -173,6 +173,8 @@ public final class DmTileEngine {
         private DmTileEngine owner;
         private JSONArray section(Lazy l)throws JSONException{boolean was=l.parsed();JSONArray a=l.get();if(!was&&owner!=null)owner.enforce(this);return a;}
         JSONArray features()throws JSONException{return section(features);}
+        /** Feature rows for the given way ids, or containing {@code marker}, without parsing the whole section (see Lazy.select). */
+        List<JSONArray> featureRows(Set<Long> ids,String marker)throws JSONException{return features.select(ids,marker);}
         JSONArray places()throws JSONException{return section(places);}
         JSONArray roadsideNodes()throws JSONException{return section(roadsideNodes);}
         JSONArray enforcement()throws JSONException{return section(enforcement);}
@@ -248,6 +250,42 @@ public final class DmTileEngine {
         }
         /** Forgets the parsed tree when the text is still there to build it again; the next get() parses the same text to the same rows. */
         void release(){if(text!=null)value=null;}
+        /** The rows (in order) whose first element is one of {@code ids} or whose text contains {@code marker} (null for none), plus possibly
+         *  others: callers re-check every row. When the section is not parsed, only those rows are parsed, straight from the text, so the
+         *  whole tree is neither built nor kept; the rows are exactly what a full parse would give for them. */
+        List<JSONArray> select(Set<Long> ids,String marker)throws JSONException{
+            List<JSONArray> out=new ArrayList<>();
+            String t=text;
+            if(value!=null||t==null||limit>0)return all(out);
+            int n=t.length(),i=0;
+            while(i<n&&t.charAt(i)<=' ')i++;
+            if(i>=n||t.charAt(i)!='[')return all(out);
+            i++;int nextMarker=-1;
+            while(true){
+                while(i<n&&(t.charAt(i)<=' '||t.charAt(i)==','))i++;
+                if(i>=n)throw new JSONException("Unterminated section");
+                if(t.charAt(i)==']')return out;
+                if(t.charAt(i)!='[')return all(new ArrayList<>());
+                int s=i,depth=0;boolean str=false;
+                for(;i<n;i++){
+                    char c=t.charAt(i);
+                    if(str){if(c=='\\')i++;else if(c=='"')str=false;continue;}
+                    if(c=='"')str=true;else if(c=='['||c=='{')depth++;else if(c==']'||c=='}'){depth--;if(depth==0){i++;break;}}
+                }
+                if(depth!=0)throw new JSONException("Unterminated row");
+                boolean take=false;
+                int j=s+1;while(j<i&&t.charAt(j)<=' ')j++;
+                int d=j;if(d<i&&t.charAt(d)=='-')d++;
+                int digits=d;while(digits<i&&t.charAt(digits)>='0'&&t.charAt(digits)<='9')digits++;
+                if(digits==d||digits-d>18)take=true;   // no plain integer id: leave the decision to the caller's own check
+                else take=ids.contains(Long.parseLong(t.substring(j,digits)));
+                if(!take&&marker!=null){if(nextMarker<s)nextMarker=t.indexOf(marker,s);take=nextMarker>=0&&nextMarker<i;}
+                if(take)out.add(new JSONArray(t.substring(s,i)));
+            }
+        }
+        private List<JSONArray> all(List<JSONArray> out)throws JSONException{
+            JSONArray a=get();if(a!=null)for(int i=0;i<a.length();i++)out.add(a.getJSONArray(i));return out;
+        }
         interface Source{JSONArray build()throws JSONException;}
         private Source source;
         Lazy(Source source,int limit){this.source=source;this.limit=limit;}
@@ -338,7 +376,7 @@ public final class DmTileEngine {
      *  ACTIVE: parsed sections of the least recently used tiles are dropped (and rebuilt from their text if needed again) beyond this.
      *  HARD:   whole tiles (junction graphs too) are dropped beyond this, least recently used first.
      *  SOFT:   what is kept softly between calls, which the system may free earlier. */
-    static final long ACTIVE_BUDGET=80L<<20,HARD_BUDGET=104L<<20,SOFT_BUDGET=64L<<20;
+    static final long ACTIVE_BUDGET=56L<<20,HARD_BUDGET=88L<<20,SOFT_BUDGET=48L<<20;
     /** Measured on the emulator: about 0.7 to 1.2 KB of heap per junction; parsed sections 3.7 to 4.3 times their text. */
     static final int NODE_BYTES=900,PARSED_PERCENT=450,ROW_BYTES=400,ROAD_TAG_BYTES=96,PLACE_INDEX_PERCENT=150;
     private long activeBudget=ACTIVE_BUDGET,hardBudget=HARD_BUDGET,softBudget=SOFT_BUDGET,peakBytes;
@@ -646,9 +684,9 @@ public final class DmTileEngine {
         
         try{
             for(String key:new TreeSet<>(route.cells)){
-                JSONArray rows=load(key).features();
-                for(int i=0;i<rows.length();i++){
-                    JSONArray row=rows.getJSONArray(i);long id=row.getLong(0);
+                // Only the route's own ways are parsed, not the whole tile's road geometry.
+                for(JSONArray row:load(key).featureRows(required,null)){
+                    long id=row.getLong(0);
                     if(required.contains(id))out.put(id,row.getJSONObject(1));
                 }
                 
@@ -716,9 +754,9 @@ public final class DmTileEngine {
             Map<String,int[]> motorwayEnds=new HashMap<>();
             for(String cell:cells){
                 if(!catalog.has(cell))continue;
-                JSONArray rows=load(cell).features();
-                for(int k=0;k<rows.length();k++){
-                    JSONArray row=rows.getJSONArray(k);long id=row.getLong(0);
+                // Only the other ways at the route's junctions and the motorway carriageways matter here; other rows do nothing below.
+                for(JSONArray row:load(cell).featureRows(wanted,"motorway")){
+                    long id=row.getLong(0);
                     if(row.length()>2&&"motorway".equals(row.getJSONObject(1).optString("highway"))){
                         JSONArray coords=row.getJSONArray(2);
                         if(coords.length()>1){

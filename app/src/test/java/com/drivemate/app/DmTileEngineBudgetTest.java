@@ -44,7 +44,12 @@ public class DmTileEngineBudgetTest {
                 features.put(new JSONArray().put(1_000_000L + c * 1000L + w).put(new JSONObject().put("highway", "residential").put("name", "Filler " + w))
                         .put(coords).put(new JSONArray()));
             }
-            tiles.put(cell(c), new JSONObject().put("nodes", nodes).put("features", features).put("places", new JSONArray()));
+            JSONArray roadside = new JSONArray();
+            for (int r = 0; r < 450; r++) {
+                roadside.put(new JSONArray().put(5_000_000L + c * 10_000L + r).put(LAT + r).put(lon(c) + r % 100)
+                        .put(new JSONObject().put(r < 3 ? "highway" : "amenity", r < 3 ? "speed_camera" : "bench").put("note", "roadside record " + r)));
+            }
+            tiles.put(cell(c), new JSONObject().put("nodes", nodes).put("features", features).put("places", new JSONArray()).put("roadside_nodes", roadside));
         }
         return new DmTileEngineJoinTest.Pack(tiles, false);
     }
@@ -52,7 +57,7 @@ public class DmTileEngineBudgetTest {
     static GeoMath.Point at(int c) { return new GeoMath.Point(LAT / 1e6, lon(c) / 1e6); }
 
     static final class Scan {
-        DmTileEngine.Route route; String tags; String choices; int details; long peak, afterFirm, afterSoft;
+        DmTileEngine.Route route; String tags; String choices; int details; long peak, afterFirm, afterSoft; String cameras, shown, way;
     }
 
     static Scan scan(DmTileEngine e) throws Exception {
@@ -63,6 +68,12 @@ public class DmTileEngineBudgetTest {
         s.choices = Arrays.toString(e.legalChoices(s.route));
         s.details = e.junctionDetails(s.route).length;
         e.routeIntelligence(s.route);
+        // Display scans that read whole sections of every tile.
+        s.cameras = new TreeSet<Long>(){{ for (JSONArray r : e.speedCameras(new double[]{-1, 50, 1, 52})) add(r.getLong(0)); }}.toString();
+        s.way = e.wayTags(100L, e.keys()).toString();
+        List<Long> shown = new ArrayList<>();
+        for (JSONArray r : e.boundedFeatures(e.keys(), new double[]{-1, 50, 1, 52}, Collections.<Long>emptySet(), false, 100000, 10_000_000)) shown.add(r.getLong(0));
+        s.shown = shown.toString();
         // A second pass over the same tiles, after parts were dropped, must read the same rows.
         assertEquals(s.tags, new TreeMap<>(e.routeTags(s.route)).toString());
         s.peak = e.takePeakBytes();
@@ -79,8 +90,10 @@ public class DmTileEngineBudgetTest {
         // One fully parsed tile, for the allowance of "the tile being read".
         DmTileEngine probe = pack.engine();
         probe.setBudgets(Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE);
+        probe.takePeakBytes();
         probe.features(Collections.singleton(cell(5)));
-        long oneTile = probe.cachedBytes();
+        probe.speedCameras(new double[]{0.26, 50.9, 0.29, 51.1});
+        long oneTile = probe.takePeakBytes();
         assertTrue("tiles should be big enough to matter: " + oneTile, oneTile > 1_000_000);
 
         long active = 3 * oneTile, hard = 6 * oneTile, soft = 2 * oneTile;
@@ -88,7 +101,7 @@ public class DmTileEngineBudgetTest {
         bounded.setBudgets(active, hard, soft);
         Scan limited = scan(bounded);
 
-        assertTrue("an unlimited cache holds the whole route: " + unlimited.peak, unlimited.peak > 10 * oneTile);
+        assertTrue("an unlimited cache holds the whole route: " + unlimited.peak, unlimited.peak > 6 * oneTile);
         assertTrue("held " + limited.peak + " bytes at once, budget " + active + " plus one tile " + oneTile,
                 limited.peak <= active + oneTile);
         assertEquals("nothing is held firmly between calls", 0, limited.afterFirm);
@@ -101,12 +114,37 @@ public class DmTileEngineBudgetTest {
         assertEquals(unlimited.tags, limited.tags);
         assertEquals(unlimited.choices, limited.choices);
         assertEquals(unlimited.details, limited.details);
+        assertEquals(unlimited.cameras, limited.cameras);
+        assertEquals(unlimited.shown, limited.shown);
+        assertEquals(unlimited.way, limited.way);
+    }
+
+    /** Reading only some rows straight from the text must give exactly the rows a full parse gives for them. */
+    @Test public void selectedRowsAreTheRowsOfAFullParse() throws Exception {
+        String text = "[[1,{\"highway\":\"motorway\",\"lanes\":3},[[1,2],[3,4]],[]], [22,{\"name\":\"a ] [ \\\" b\"},[],[]],"
+                + "[333,{\"highway\":\"residential\"},[[3,4]],[]],[-4,{\"x\":\"]\"},[],[]],[5,{\"highway\":\"motorway_link\"},[],[]]]";
+        JSONArray full = new JSONArray(text);
+        DmTileEngine.Lazy lazy = new DmTileEngine.Lazy(text, -1);
+        List<JSONArray> rows = lazy.select(new HashSet<>(Arrays.asList(22L, -4L)), "motorway");
+        List<Long> ids = new ArrayList<>();
+        for (JSONArray r : rows) ids.add(r.getLong(0));
+        assertEquals(Arrays.asList(1L, 22L, -4L, 5L), ids);
+        for (JSONArray r : rows) {
+            for (int i = 0; i < full.length(); i++) if (full.getJSONArray(i).getLong(0) == r.getLong(0)) assertEquals(full.getJSONArray(i).toString(), r.toString());
+        }
+        assertFalse("selecting must not build the whole tree", lazy.parsed());
+        assertEquals(1, lazy.select(Collections.singleton(333L), null).size());
+        // A full parse, dropped and parsed again, gives the same rows.
+        assertEquals(full.toString(), lazy.get().toString());
+        lazy.release();
+        assertFalse(lazy.parsed());
+        assertEquals(full.toString(), lazy.get().toString());
     }
 
     @Test public void defaultBudgetsSuitA192MegabyteHeap() {
-        assertTrue(DmTileEngine.ACTIVE_BUDGET <= 96L << 20);
-        assertTrue(DmTileEngine.HARD_BUDGET <= 112L << 20);
-        assertTrue(DmTileEngine.SOFT_BUDGET <= 72L << 20);
+        assertTrue(DmTileEngine.ACTIVE_BUDGET <= 64L << 20);
+        assertTrue(DmTileEngine.HARD_BUDGET <= 96L << 20);
+        assertTrue(DmTileEngine.SOFT_BUDGET <= 56L << 20);
         assertTrue(DmTileEngine.ACTIVE_BUDGET <= DmTileEngine.HARD_BUDGET);
     }
 }

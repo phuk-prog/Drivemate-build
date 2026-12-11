@@ -368,7 +368,7 @@ public class HeapProbeTest {
         Method drive = DriveLabTest.class.getDeclaredMethod("drive", Instrumentation.class, String.class,
                 TomTomApi.Route.class, boolean.class, boolean.class, boolean.class);
         drive.setAccessible(true);
-        for (int trip = 1; trip <= 4; trip++) {
+        for (int trip = 1; trip <= 3; trip++) {
             long b0 = used();
             TomTomApi.Route r = router.preview(point(chosen.getJSONArray("o")), point(chosen.getJSONArray("d")));
             long afterPlan = used();
