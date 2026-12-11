@@ -161,6 +161,24 @@ class Net:
                 return n[0]
         return None
 
+    def turns_back(self, a, sa, b, sb, via):
+        """True when driving from way a into way b at node via turns the car round (>= 135 degrees).
+        When the geometry cannot tell, the restriction is applied."""
+        na, nb = self.r.ways[a]['nodes'], self.r.ways[b]['nodes']
+        ia = next((i for i, n in enumerate(na) if n[0] == via), None)
+        ib = next((i for i, n in enumerate(nb) if n[0] == via), None)
+        if ia is None or ib is None:
+            return True
+        prev = na[ia - 1 if sa > 0 else ia + 1] if 0 <= (ia - 1 if sa > 0 else ia + 1) < len(na) else None
+        nxt = nb[ib + 1 if sb > 0 else ib - 1] if 0 <= (ib + 1 if sb > 0 else ib - 1) < len(nb) else None
+        if prev is None or nxt is None:
+            return True
+        here = na[ia]
+
+        def bearing(p, q):
+            return math.degrees(math.atan2((q[2] - p[2]) * math.cos(math.radians(p[1])), q[1] - p[1]))
+        return abs((bearing(here, nxt) - bearing(prev, here) + 180) % 360 - 180) >= 135
+
     def problems(self, geometry):
         seq, pts = self.match(geometry)
         out = []
@@ -195,6 +213,8 @@ class Net:
             for r in self.r.restrictions:
                 if r['from'] != a or r['via'] != via:
                     continue
+                if r['kind'].endswith('u_turn') and not self.turns_back(a, sa, b, sb, via):
+                    continue  # tagged U-turn, but the road carries straight on (one road split in two ways)
                 if (r['kind'].startswith('no_') and r['to'] == b) or (r['kind'].startswith('only_') and r['to'] != b):
                     out.append({'kind': 'banned-turn', 'restriction': r['id'], 'rule': r['kind'], 'from_way': a,
                                 'to_way': b, 'at': ladder.latlon(*pts[k])})
