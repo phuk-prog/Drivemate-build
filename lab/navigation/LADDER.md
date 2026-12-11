@@ -29,10 +29,12 @@ A rung is passed at 100 %: every pair passes every check. Then run the next rung
 |---|---|
 | Found | a route comes back |
 | Ends | it starts and ends within 25 m of the requested points |
-| Roads | at least 90 % of it lies within 12 m of the expected route (both ways averaged); on failure the report gives the longest stretch off it and where it starts |
+| Legal | no wrong-way, no-entry (incl. part-time bans), banned turn, blocking barrier (incl. rising bollards) or bus street (diagnose.py) |
+| Roads | at least 90 % of it lies within 12 m of the expected route (both ways averaged); on failure the report gives the longest stretch off it and where it starts. A route identical to another engine's legal, clean route is an accepted alternative up to +10 % length (listed in the report) |
 | Length | within 5 % (or 30 m) of the expected route |
-| Time | within 20 % (or 30 s) of the median travel time of the other engines |
-| No U-turn | no more U-turns / there-and-back spurs than the expected route |
+| Time | within 20 % (or 30 s) of the median travel time of the other engines that drove the same roads |
+| No service shortcut | no more than 30 m of service road (car park / access road) away from the ends, unless the expected route uses one |
+| No U-turn | no more U-turns (same road driven back) than the expected route |
 | Speed | routed in 1 s or less (warm) |
 
 Results: the job summary and the `nav-ladder-rungN` artifact (`ladder.md`, `ladder.json`, every engine's rows).

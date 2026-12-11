@@ -40,6 +40,7 @@ END_M = 25.0          # route must start / end within this of the requested poin
 SAME_ROAD = 0.90      # share of the route that lies on the expected roads (both directions averaged)
 ROAD_TOL_M = 12.0     # a resampled point is 'on' the other route within this distance
 LEN_PCT, LEN_M = 5.0, 30.0    # length within +-5 % (or 30 m) of the expected route
+ALT_PCT = 10.0        # a route identical to another legal, clean engine's route is accepted up to +10 % length
 TIME_PCT, TIME_S = 20.0, 30.0  # travel time within +-20 % (or 30 s) of the median of the other engines
 MAX_MS = 1000.0       # warm routing time
 STEP = 5.0
@@ -300,6 +301,19 @@ def check(pair, engine, data, rules=None, quality=None):
     else:
         er = data[exp]['rows'][pid]
         v['len_ratio'] = round(row['distance_m'] / er['distance_m'], 3) if er['distance_m'] else None
+        if s < SAME_ROAD and not breaks:
+            # The references split: a route identical to another engine's legal, clean route is a recognised
+            # alternative, not a fault, unless it is much longer than the agreed one.
+            for e in refs:
+                if e == exp:
+                    continue
+                alt = data[e]['rows'][pid]
+                if similarity(g, alt['geometry'])[0] >= SAME_ROAD \
+                        and row['distance_m'] <= er['distance_m'] * (1 + ALT_PCT / 100) + LEN_M:
+                    v['alternative_of'] = e
+                    res['note'] = (f"same route as {e} (legal), {100 * (row['distance_m'] / er['distance_m'] - 1):+.1f} % "
+                                   f"vs the {exp} route")
+                    return finish_time_and_quality(res, pair, engine, data, rules, quality, exp, g, others, 1.0)
         if s < SAME_ROAD:
             res['fails'].append(f"different roads: {100 * s:.0f} % on the expected route (limit {100 * SAME_ROAD:g} %); "
                                 f"longest stretch off it {off['m']} m from {off['at']}")
@@ -307,6 +321,11 @@ def check(pair, engine, data, rules=None, quality=None):
             res['fails'].append(f"length {row['distance_m']:.0f} m vs {er['distance_m']:.0f} m expected "
                                 f"({100 * (row['distance_m'] / er['distance_m'] - 1):+.1f} %, limit +-{LEN_PCT:g} %)")
 
+    return finish_time_and_quality(res, pair, engine, data, rules, quality, exp, g, others, s)
+
+
+def finish_time_and_quality(res, pair, engine, data, rules, quality, exp, g, others, s):
+    pid, v, row = pair['id'], res['values'], data[engine]['rows'][pair['id']]
     # Time: only like for like, against the other engines that drove the same roads.
     same = [e for e in others if similarity(g, data[e]['rows'][pid]['geometry'])[0] >= SAME_ROAD]
     if same:
@@ -401,6 +420,9 @@ def to_markdown(res):
     for e, rows in res['results'].items():
         bad = [r for r in rows if r['fails']]
         out.append(f"## {e}: {len(bad)} pair(s) with problems")
+        for r in rows:
+            if r.get('note') and not r['fails']:
+                out.append(f"- `{r['pair']}` accepted alternative: {r['note']}")
         for r in bad:
             amb = f" (no agreed route: {r['ambiguous']})" if r.get('ambiguous') else ''
             out.append(f"- `{r['pair']}`{amb}: " + '; '.join(r['fails']))

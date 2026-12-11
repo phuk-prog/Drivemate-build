@@ -82,6 +82,19 @@ class LadderTest(unittest.TestCase):
         self.assertEqual(r['fails'], [])
         self.assertIn('road rule', ' '.join(res['results']['valhalla'][0]['fails']))
 
+    def test_route_of_another_engine_is_an_accepted_alternative(self):
+        north = [O, [53.4084, -2.1590], [53.4084, -2.1550], D]   # about 6 % longer than straight
+        refs = {'osrm': row('rung1-00', straight(), 400, 60), 'graphhopper': row('rung1-00', straight(), 400, 60),
+                'valhalla': row('rung1-00', north, 425, 62)}
+        res = self.run_case(row('rung1-00', north, 425, 61), refs)
+        r = res['results']['drivemate'][0]
+        self.assertEqual(r['fails'], [])
+        self.assertEqual(r['values']['alternative_of'], 'valhalla')
+        # ...but not when it is much longer than the agreed route
+        refs['valhalla'] = row('rung1-00', detour(), 1060, 150)
+        res = self.run_case(row('rung1-00', detour(), 1060, 150), refs)
+        self.assertIn('different roads', ' '.join(res['results']['drivemate'][0]['fails']))
+
     def test_service_shortcut_and_uturn_from_driven_roads(self):
         refs = {e: row('rung1-00', straight(), 400, 60) for e in ladder.REFERENCES}
         q = {e: {'rung1-00': {'uturns': 0, 'service_m': 0}} for e in ladder.REFERENCES}
