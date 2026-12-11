@@ -85,9 +85,8 @@ public class RoadUsePenaltyTest {
         assertEquals(Arrays.asList(11L, 12L, 13L), r.ways);
     }
 
-    @Test public void sideStreetIsNotARatRunBetweenMainRoads() throws Exception {
-        // 420 m of residential at 1.3 x 32 s (41 s) still beats the 57 s main-road detour, so a side street is still
-        // taken...
+    @Test public void sideStreetsAreNotPenalised() throws Exception {
+        // A residential street is an ordinary street: the direct 420 m beats the 754 m main-road detour...
         DmTileEngine.Route r = engine(SQUARE, square(tags("highway", "residential", "maxspeed", "30 mph")))
                 .route(point(1), point(2));
         assertEquals(Collections.singletonList(10L), r.ways);
@@ -114,10 +113,10 @@ public class RoadUsePenaltyTest {
     @Test public void profiles() {
         assertSame(RoadUsePenalty.NONE, RoadUsePenalty.profile(null));
         assertSame(RoadUsePenalty.NONE, RoadUsePenalty.profile("tertiary", "", "", "", "", "", ""));
-        assertEquals(RoadUsePenalty.MINOR_FACTOR, RoadUsePenalty.profile("residential", "", "", "", "", "", "")[1], 0);
+        assertSame(RoadUsePenalty.NONE, RoadUsePenalty.profile("residential", "", "", "", "", "", ""));
         assertEquals(3.6 / 15, RoadUsePenalty.profile("service", "", "", "", "", "", "")[0], 1e-9);
         assertEquals(10.0, RoadUsePenalty.profile("primary", "", "designated", "", "", "", "")[1], 0);
-        assertEquals(13.0, RoadUsePenalty.profile("unclassified", "designated", "", "", "", "", "")[1], 1e-9);
+        assertEquals(10.0, RoadUsePenalty.profile("unclassified", "designated", "", "", "", "", "")[1], 1e-9);
         assertFalse(RoadUsePenalty.busStreet("designated", "", "permissive", "", "", ""));
         // 100 m at 48 km/h (7.5 s) on a service road is searched as 100 m at 15 km/h (24 s).
         assertEquals(24.0, RoadUsePenalty.apply(RoadUsePenalty.profile("service", "", "", "", "", "", ""), 7.5, 100), 1e-9);

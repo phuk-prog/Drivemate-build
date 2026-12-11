@@ -9,17 +9,15 @@ import org.json.JSONObject;
  * <li>Service roads (car parks, yards, access roads) are searched no faster than {@link #SERVICE_SEARCH_KMH} (the
  * OSRM car profile's service speed) and living streets no faster than {@link #LIVING_STREET_SEARCH_KMH}, even when a
  * posted maxspeed would make them as fast as a street.</li>
- * <li>Residential and unclassified roads cost {@link #MINOR_FACTOR} times their time, a mild preference for main
- * roads on through journeys that still lets a route use a short side street.</li>
  * <li>Bus streets ({@code bus} or {@code psv = designated}, with no explicit car permission): searched at
  * {@link #BUS_STREET_FACTOR} times their cost, so they are used only when the destination is on one.</li>
  * </ul>
  * Found by the navigation ladder (Drivemate-build lab/navigation/LADDER.md, rung 1): DriveMate was the only engine
- * cutting through a car-park road tagged 30 mph, a bus street and residential side streets between main roads.
+ * cutting through a car-park road tagged 30 mph and a bus street. A general cost on residential streets was tried
+ * and rejected: on rung 2 it made DriveMate take a primary-road loop 38 % longer than the direct side-street route.
  */
 final class RoadUsePenalty {
     static final double SERVICE_SEARCH_KMH = 15.0;
-    static final double MINOR_FACTOR = 1.3;
     static final double LIVING_STREET_SEARCH_KMH = 10.0;
     static final double BUS_STREET_FACTOR = 10.0;
     /** No penalty: {minimum search seconds per metre, cost factor}. */
@@ -40,8 +38,7 @@ final class RoadUsePenalty {
         double kmh = "service".equals(highway) ? SERVICE_SEARCH_KMH
                 : "living_street".equals(highway) ? LIVING_STREET_SEARCH_KMH : 0.0;
         double minSecondsPerMetre = kmh > 0 ? 3.6 / kmh : 0.0;
-        double factor = ("residential".equals(highway) || "unclassified".equals(highway)) ? MINOR_FACTOR : 1.0;
-        if (busStreet(bus, psv, access, vehicle, motorVehicle, motorcar)) factor *= BUS_STREET_FACTOR;
+        double factor = busStreet(bus, psv, access, vehicle, motorVehicle, motorcar) ? BUS_STREET_FACTOR : 1.0;
         return minSecondsPerMetre == 0.0 && factor == 1.0 ? NONE : new double[]{minSecondsPerMetre, factor};
     }
 
