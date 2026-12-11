@@ -359,6 +359,12 @@ public final class DmTileEngine {
         return nearestCandidates(p,allowed,origin,travelBearing,max,RoutePreferences.NONE);
     }
     private List<Node> nearestCandidates(GeoMath.Point p,Set<String> allowed,boolean origin,double travelBearing,int max,RoutePreferences preferences)throws Exception{
+        List<Node> out=new ArrayList<>();
+        for(Object[] f:scoredCandidates(p,allowed,origin,travelBearing,max,preferences))out.add((Node)f[1]);
+        return out;
+    }
+    /** Candidate junctions as {score in metres, Node}, best first: distance, plus a heading penalty for a moving car. */
+    private List<Object[]> scoredCandidates(GeoMath.Point p,Set<String> allowed,boolean origin,double travelBearing,int max,RoutePreferences preferences)throws Exception{
         int y=Math.floorDiv((int)Math.round(p.lat*1e6),CELL),x=Math.floorDiv((int)Math.round(p.lon*1e6),CELL);
         if(!catalog.has(key(p.lat,p.lon))||(allowed!=null&&!allowed.contains(key(p.lat,p.lon))))throw new CoverageException("Position outside pilot map");
         Map<String,Tile> nearby=new HashMap<>();
@@ -388,8 +394,7 @@ public final class DmTileEngine {
             }
         }
         found.sort((u,v)->{int c=Double.compare((Double)u[0],(Double)v[0]);return c!=0?c:Long.compare(((Node)u[1]).id,((Node)v[1]).id);});
-        List<Node> out=new ArrayList<>();
-        for(Object[] f:found){if(out.size()>=max)break;out.add((Node)f[1]);}
+        List<Object[]> out=new ArrayList<>(found.subList(0,Math.min(max,found.size())));
         if(out.isEmpty())throw new CoverageException("No eligible directed road node nearby");
         return out;
     }
@@ -471,22 +476,25 @@ public final class DmTileEngine {
     public synchronized Route route(GeoMath.Point start,GeoMath.Point finish,Set<String> allowed,double travelBearing,Set<Long> penalisedWays,RoutePreferences preferences)throws Exception{
         Objects.requireNonNull(preferences,"Route preferences");
         long began=SystemClock.elapsedRealtime();
-        List<Node> starts=nearestCandidates(start,allowed,true,travelBearing,START_CANDIDATES,preferences),ends=nearestCandidates(finish,allowed,false,Double.NaN,END_CANDIDATES,preferences);
-        // Try the nearest junctions first; if one end sits in an isolated pocket of the graph, try the next.
+        List<Object[]> starts=scoredCandidates(start,allowed,true,travelBearing,START_CANDIDATES,preferences),ends=scoredCandidates(finish,allowed,false,Double.NaN,END_CANDIDATES,preferences);
+        // Try the cheapest snaps first: the start counts double (it is a real position on a road, the finish a chosen
+        // point), so the first pair is always the nearest start with the nearest finish. If one end sits in a pocket cars
+        // cannot leave, the next nearest junction that can be used is taken, never a start moved into another network.
+        List<double[]> pairs=new ArrayList<>();
+        for(int i=0;i<starts.size();i++)for(int j=0;j<ends.size();j++)pairs.add(new double[]{2*(Double)starts.get(i)[0]+(Double)ends.get(j)[0],i,j});
+        pairs.sort((u,v)->{int c=Double.compare(u[0],v[0]);if(c!=0)return c;c=Double.compare(u[1],v[1]);return c!=0?c:Double.compare(u[2],v[2]);});
         IOException lastFailure=null;int attempts=0;List<Set<Long>> exhausted=new ArrayList<>();
-        for(int sum=0;sum<=starts.size()+ends.size()-2&&attempts<MAX_ATTEMPTS;sum++){
-            for(int i=Math.min(sum,starts.size()-1);i>=0&&attempts<MAX_ATTEMPTS;i--){
-                int j=sum-i;if(j<0||j>=ends.size())continue;
-                if(SystemClock.elapsedRealtime()-began>=25000)throw lastFailure!=null?lastFailure:new CoverageException("No connected route inside pilot limits");
-                Node a=starts.get(i),b=ends.get(j);if(a.id==b.id)continue;
-                // An earlier search from a junction that reaches a also ran out of road without reaching b: skip.
-                boolean doomed=false;for(Set<Long> reach:exhausted)if(reach.contains(a.id)&&!reach.contains(b.id)){doomed=true;break;}
-                if(doomed)continue;
-                attempts++;
-                try{return searchRoute(a,b,allowed,penalisedWays,began,travelBearing,preferences);}
-                catch(ExhaustedException out){lastFailure=new CoverageException(out.getMessage());exhausted.add(out.reach);}
-                catch(CoverageException noPath){lastFailure=noPath;}
-            }
+        for(double[] pair:pairs){
+            if(attempts>=MAX_ATTEMPTS)break;
+            if(SystemClock.elapsedRealtime()-began>=25000)throw lastFailure!=null?lastFailure:new CoverageException("No connected route inside pilot limits");
+            Node a=(Node)starts.get((int)pair[1])[1],b=(Node)ends.get((int)pair[2])[1];if(a.id==b.id)continue;
+            // An earlier search from a junction that reaches a also ran out of road without reaching b: skip.
+            boolean doomed=false;for(Set<Long> reach:exhausted)if(reach.contains(a.id)&&!reach.contains(b.id)){doomed=true;break;}
+            if(doomed)continue;
+            attempts++;
+            try{return searchRoute(a,b,allowed,penalisedWays,began,travelBearing,preferences);}
+            catch(ExhaustedException out){lastFailure=new CoverageException(out.getMessage());exhausted.add(out.reach);}
+            catch(CoverageException noPath){lastFailure=noPath;}
         }
         if(lastFailure==null)throw new IOException("Same snapped junction");
         throw lastFailure;

@@ -34,9 +34,11 @@ public class RouteCandidatesTest {
     }
 
     @Test public void finishInsideAClosedPocketUsesTheNearestRoadACarCanReach() throws Exception {
-        DmTileEngine.Route r = RouteDelaysTest.engine(NODES, WAYS, new HashMap<>()).route(at(101), at(1));
-        assertEquals(101L, (long) r.nodeIds.get(0));
-        assertEquals(103L, (long) r.nodeIds.get(r.nodeIds.size() - 1));
+        // from the far end of the main road to a finish inside the pocket: ends at the main road junction nearest the finish
+        DmTileEngine.Route r = RouteDelaysTest.engine(NODES, WAYS, new HashMap<>()).route(at(103), at(1));
+        assertEquals(103L, (long) r.nodeIds.get(0));
+        assertEquals(101L, (long) r.nodeIds.get(r.nodeIds.size() - 1));
+        assertTrue(r.metres > 400 && r.metres < 450);
     }
 
     @Test public void routeWithinThePocketStillWorks() throws Exception {
