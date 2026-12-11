@@ -175,11 +175,20 @@ class Net:
             if bs:
                 out.append({'kind': 'bus-street', 'way': wid, 'at': where, 'why': bs, 'tags': t})
         ways = [s[0] for s in seq]
-        for (a, _, _), (b, _, k) in zip(seq, seq[1:]):
+        for (a, sa, _), (b, sb, k) in zip(seq, seq[1:]):
             if a == b:
                 continue
             via = self.shared_node(a, b)
             if via is None:
+                continue
+            na, nb = self.r.ways[a]['nodes'], self.r.ways[b]['nodes']
+            # A real turn leaves `a` at the via node and enters `b` there. Two roads merging into one (both driven
+            # towards the via node) is a matching flicker, not a turn.
+            exit_a = na[-1][0] if sa > 0 else na[0][0]
+            entry_b = nb[0][0] if sb > 0 else nb[-1][0]
+            mid_a = via in {n[0] for n in na[1:-1]}
+            mid_b = via in {n[0] for n in nb[1:-1]}
+            if not ((via == exit_a or mid_a) and (via == entry_b or mid_b)):
                 continue
             for r in self.r.restrictions:
                 if r['from'] != a or r['via'] != via:
@@ -241,7 +250,7 @@ def run(pbf, results, rung):
     if 'drivemate' in data:
         for p in pairs:
             dm = data['drivemate']['rows'].get(p['id'])
-            exp, refs, _ = ladder.expected_for(p['id'], data, 'drivemate', out['rules'])
+            exp, refs, _ = ladder.expected_for(p['id'], data, 'drivemate', out['rules'], out['quality'])
             ref = exp or (refs[0] if refs else None)
             if not (dm and dm.get('ok') and ref):
                 continue

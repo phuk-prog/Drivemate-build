@@ -218,7 +218,7 @@ def load(directory):
     return out
 
 
-def expected_for(pair_id, data, engine, rules=None):
+def expected_for(pair_id, data, engine, rules=None, quality=None):
     """The legal route the reference engines other than `engine` agree on, or None with the reason.
 
     `rules` is diagnose.py's {engine: {pair: [rule breaks]}}; a route that breaks a rule is never 'expected'."""
@@ -226,6 +226,13 @@ def expected_for(pair_id, data, engine, rules=None):
     routed = [e for e in REFERENCES if e != engine and e in data
               and data[e]['rows'].get(pair_id, {}).get('ok') and len(data[e]['rows'][pair_id].get('geometry') or []) > 1]
     refs = [e for e in routed if not rules.get(e, {}).get(pair_id)]
+    # The expected route must also meet the quality checks every engine is held to (no service-road shortcut, no
+    # U-turn), unless none of the legal routes does.
+    quality = quality or {}
+    clean = [e for e in refs if (quality.get(e, {}).get(pair_id) or {}).get('service_m', 0) <= 30
+             and (quality.get(e, {}).get(pair_id) or {}).get('uturns', 0) == 0]
+    if clean:
+        refs = clean
     if len(refs) == 1:
         return refs[0], refs, ''  # the only legal route among the others
     if len(refs) < 2:
@@ -269,7 +276,7 @@ def check(pair, engine, data, rules=None, quality=None):
             + (f" ({b['rule']})" if b.get('rule') else '') + (f" ({b['barrier']})" if b.get('barrier') else '')
             for b in breaks))
 
-    exp, refs, why = expected_for(pid, data, engine, rules)
+    exp, refs, why = expected_for(pid, data, engine, rules, quality)
     agreed = exp is not None and len(refs) >= 2
     others = [e for e in REFERENCES if e != engine and e in data and data[e]['rows'].get(pid, {}).get('ok')]
     if exp is not None:
