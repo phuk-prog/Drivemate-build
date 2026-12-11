@@ -117,6 +117,7 @@ class Net:
 
     def __init__(self, reader):
         self.r = reader
+        self._closed = {}
         self.grid = {}
         for wid, w in reader.ways.items():
             pts = w['nodes']
@@ -125,6 +126,13 @@ class Net:
                 for i in range(int(min(a[0], b[0]) // self.CELL) - 1, int(max(a[0], b[0]) // self.CELL) + 2):
                     for j in range(int(min(a[1], b[1]) // self.CELL) - 1, int(max(a[1], b[1]) // self.CELL) + 2):
                         self.grid.setdefault((i, j), []).append((wid, k, a, b))
+
+    CLOSED_WAY_PENALTY_M = 1.0
+
+    def closed_to_cars(self, wid):
+        if wid not in self._closed:
+            self._closed[wid] = bool(no_entry(self.r.ways[wid]['tags']))
+        return self._closed[wid]
 
     def match(self, geometry):
         """Sequence of (way id, +1 along the way / -1 against it, first point index) for a route."""
@@ -145,6 +153,8 @@ class Net:
                 if abs(cos) < 0.7:
                     continue
                 score = d - 3 * abs(cos)
+                if self.closed_to_cars(wid):
+                    score += self.CLOSED_WAY_PENALTY_M  # beside a real road, the road is the likelier match
                 if best is None or score < best[0]:
                     best = (score, wid, 1 if cos > 0 else -1)
             if best and (not seq or seq[-1][:2] != (best[1], best[2])):
