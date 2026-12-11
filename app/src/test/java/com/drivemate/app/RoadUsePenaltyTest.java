@@ -86,7 +86,7 @@ public class RoadUsePenaltyTest {
     }
 
     @Test public void sideStreetIsNotARatRunBetweenMainRoads() throws Exception {
-        // 420 m of residential at 1.3 x 32 s (41 s) still beats the 57 s main-road detour, so a side street is still
+        // 420 m of residential at 1.3 x 32 s (41 s) (1.0 x 32 s in this variant) still beats the main-road detour, so a side street is still
         // taken...
         DmTileEngine.Route r = engine(SQUARE, square(tags("highway", "residential", "maxspeed", "30 mph")))
                 .route(point(1), point(2));

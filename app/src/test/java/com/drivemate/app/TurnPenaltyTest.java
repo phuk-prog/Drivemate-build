@@ -39,10 +39,10 @@ public class TurnPenaltyTest {
         assertEquals(0, TurnPenalty.compute(Double.NaN), 0);
     }
 
-    /** The emulator route test on real tiles changed a verified route when this was on. */
-    @Test public void routerPenaltyIsOffUntilValidatedOnRealRoutes() {
-        assertFalse(TurnPenalty.ENABLED);
-        assertEquals(0, TurnPenalty.seconds(BEFORE, AT, BEFORE), 0);
+    /** Experiment branch: turn penalties on, measured by the navigation ladder. */
+    @Test public void routerPenaltyIsOnInThisExperiment() {
+        assertTrue(TurnPenalty.ENABLED);
+        assertEquals(TurnPenalty.U_TURN_SECONDS, TurnPenalty.seconds(BEFORE, AT, BEFORE), 0);
     }
 
     @Test public void penaltiesStayModest() {

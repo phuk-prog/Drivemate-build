@@ -19,7 +19,7 @@ import org.json.JSONObject;
  */
 final class RoadUsePenalty {
     static final double SERVICE_SEARCH_KMH = 15.0;
-    static final double MINOR_FACTOR = 1.3;
+    static final double MINOR_FACTOR = 1.0;
     static final double LIVING_STREET_SEARCH_KMH = 10.0;
     static final double BUS_STREET_FACTOR = 10.0;
     /** No penalty: {minimum search seconds per metre, cost factor}. */
