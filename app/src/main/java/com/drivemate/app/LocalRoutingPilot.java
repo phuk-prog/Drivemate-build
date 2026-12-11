@@ -98,13 +98,16 @@ public final class LocalRoutingPilot implements AutoCloseable {
         }
         return edges;
     }
-    static boolean allowed(long prev,long next,long way,List<long[]> rules){
+    static boolean allowed(long prev,long next,long way,List<long[]> rules){return allowed(prev,next,way,rules,false);}
+    /** @param deadEnd the junction has no exit except back to {@code prev}: the only thing a driver can do there is turn
+     *  round, so the U-turn is allowed unless a turn restriction (no_u_turn, no_*) forbids it. */
+    static boolean allowed(long prev,long next,long way,List<long[]> rules,boolean deadEnd){
         boolean only=false,matched=false,explicitU=false;
         for(long[] r:rules){long to=r[0],policy=r[1];
             if(policy==1&&to==way)return false;
             if(policy==3&&to==way&&next==prev)return false;
             if(policy==2||policy==4){only=true;if(to==way&&(policy==2||next==prev)){matched=true;if(policy==4)explicitU=true;}}
-        }return (!only||matched)&&(next!=prev||explicitU);
+        }return (!only||matched)&&(next!=prev||explicitU||deadEnd);
     }
     public Result route(GeoMath.Point from,GeoMath.Point to)throws IOException{
         long began=SystemClock.elapsedRealtime();Node start=nearest(from,true),end=nearest(to,false,true);

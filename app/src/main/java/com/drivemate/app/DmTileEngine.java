@@ -444,6 +444,13 @@ public final class DmTileEngine {
         if(lastFailure==null)throw new IOException("Same snapped junction");
         throw lastFailure;
     }
+    /** True when every exit of {@code n} leads straight back to {@code prev}, the junction we arrived from: a dead end,
+     *  where the only possible manoeuvre is to turn round (a driver who took a wrong turn into a cul-de-sac must be able to leave). */
+    static boolean isDeadEnd(Node n,long prev)throws JSONException{
+        n.parse();
+        for(int i=0;i<n.eDst.length;i++)if(n.eDst[i]!=prev)return false;
+        return n.eDst.length>0;
+    }
     private Route searchRoute(Node a,Node b,Set<String> allowed,Set<Long> penalisedWays,long began,double travelBearing,RoutePreferences preferences)throws Exception{
         Map<String,Long> lower=planner.lowerBounds(b.cell);
         PriorityQueue<State> q=new PriorityQueue<>(Comparator.comparingDouble(s->s.priority));LongCostTable best=new LongCostTable();
@@ -454,10 +461,11 @@ public final class DmTileEngine {
             if(s.node.id==b.id){android.util.Log.i("DriveMateRoute","search "+count+" junctions, "+(SystemClock.elapsedRealtime()-began)+" ms");return new Route(s,count,SystemClock.elapsedRealtime()-began);}
             count++;List<long[]> rs=rules(s);
             Node here=s.node;here.parse();
+            boolean deadEnd=s.edge!=0&&isDeadEnd(here,s.prev);
             for(int i=0;i<here.eId.length;i++){
                 long id=here.eId[i],dst=here.eDst[i],way=here.eWay[i];
                 if(preferences.any()&&!edgeAllowed(load(here.cell),way,preferences))continue;
-                if(s.edge!=0&&!LocalRoutingPilot.allowed(s.prev,dst,way,rs))continue;
+                if(s.edge!=0&&!LocalRoutingPilot.allowed(s.prev,dst,way,rs,deadEnd))continue;
                 double length=here.eLen[i],seconds=here.eSec[i];if(length<=0||seconds<=0)throw new IOException("Invalid edge");
                 double cost=s.cost+seconds*(penalisedWays!=null&&penalisedWays.contains(way)?AlternativeRoutes.PENALTY_FACTOR:1.0);if(cost+1e-7>=best.getOrDefault(id,Double.POSITIVE_INFINITY))continue;
                 String nextCell=here.eCell[i];if(allowed!=null&&!allowed.contains(nextCell))continue;
@@ -599,7 +607,7 @@ public final class DmTileEngine {
                 n.parse();
                 for(int j=0;j<n.eId.length;j++){
                     long dst=n.eDst[j],way=n.eWay[j];
-                    if(LocalRoutingPilot.allowed(state.prev,dst,way,restrictions)){
+                    if(LocalRoutingPilot.allowed(state.prev,dst,way,restrictions,isDeadEnd(n,state.prev))){
                         exits.add(dst);if(n.eId[j]==route.edgeIds.get(i))actual=true;
                     }
                 }
@@ -634,7 +642,7 @@ public final class DmTileEngine {
                 for(int j=0;j<node.eId.length;j++){
                     long dst=node.eDst[j],way=node.eWay[j];
                     if(node.eId[j]==route.edgeIds.get(i))continue;
-                    if(!LocalRoutingPilot.allowed(state.prev,dst,way,restrictions))continue;
+                    if(!LocalRoutingPilot.allowed(state.prev,dst,way,restrictions,isDeadEnd(node,state.prev)))continue;
                     String cell=node.eCell[j];if(!catalog.has(cell)){unknownAt[i]=true;continue;}
                     Node far=load(cell).nodes.get(dst);if(far==null){unknownAt[i]=true;continue;}
                     alts.get(i).add(new Alt(way,GeoMath.bearingDegrees(node.point,far.point)));wanted.add(way);cells.add(cell);
