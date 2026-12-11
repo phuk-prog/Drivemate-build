@@ -51,7 +51,7 @@ jobs:
           docker run --rm -v "$PWD/data:/data" "$IMG" osrm-extract -p /opt/car.lua /data/gm.osm.pbf
           docker run --rm -v "$PWD/data:/data" "$IMG" osrm-partition /data/gm.osrm
           docker run --rm -v "$PWD/data:/data" "$IMG" osrm-customize /data/gm.osrm
-          docker run -d --name engine -p 5000:5000 -v "$PWD/data:/data" "$IMG" osrm-routed --algorithm mld /data/gm.osrm
+          docker run -d --name engine -p 5000:5000 -v "$PWD/data:/data" "$IMG" osrm-routed --algorithm mld --max-matching-size 1000 /data/gm.osrm
           docker run --rm "$IMG" osrm-routed --version | tee results/version.txt || true
           for i in $(seq 1 60); do curl -sf "http://localhost:5000/nearest/v1/driving/-2.15,53.4" >/dev/null && break; sleep 2; done
 

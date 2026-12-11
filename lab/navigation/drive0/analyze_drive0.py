@@ -55,8 +55,9 @@ def fmt(v, nd=1, none='-'):
     return none if v is None else (f'{v:.{nd}f}' if isinstance(v, float) else str(v))
 
 
-def table(header, rows):
-    lines = ['| ' + ' | '.join(header) + ' |', '|' + '|'.join('---' if k == 0 else '---:' for k in range(len(header))) + '|']
+def table(header, rows, left=1):
+    lines = ['| ' + ' | '.join(header) + ' |',
+             '|' + '|'.join('---' if k < left else '---:' for k in range(len(header))) + '|']
     lines += ['| ' + ' | '.join(str(c) for c in r) + ' |' for r in rows]
     return lines
 
@@ -89,7 +90,7 @@ def build(data, scenario=None, today=''):
               f"{scenario['seed']}. Report date {today}.", '']
     L += ['## What each engine did', '']
     L += table(['Engine', 'Version', 'Objective as run', 'Tracking call'],
-               [[NAMES[e], data[e]['version'] or '-', data[e]['objective'], data[e]['matching']] for e in engines])
+               [[NAMES[e], data[e]['version'] or '-', data[e]['objective'], data[e]['matching']] for e in engines], left=4)
     L += ['', '## Routing speed (ms, same pair planned 50 times after a warm-up)', '']
     rows = []
     for e in engines:
@@ -150,9 +151,10 @@ def build(data, scenario=None, today=''):
                          fmt(m['err_p50_m']), fmt(m['err_p95_m']), fmt(m['err_max_m']),
                          (recovery(m) + (f';{extra}' if extra else '')) if ev else '-', events(m, e),
                          f"{m['backward_jumps']}/{m['forward_teleports']}",
+                         '-' if e == 'drivemate' else fmt(m.get('match_ms'), 0),
                          m['error'][:80] if m['error'] else ''])
         L += table(['Engine', 'Answered', 'Err p50 m', 'p95', 'max', 'Recovery', 'Off planned / reroute',
-                    'Back/forward jumps', 'Engine error'], rows)
+                    'Back/forward jumps', 'Match call ms', 'Engine error'], rows)
         L.append('')
     L += ['## Things that stood out', '']
     notes = []
@@ -160,6 +162,9 @@ def build(data, scenario=None, today=''):
         for c in sim.CONDITIONS:
             m = data[e]['conditions'][c]
             ev = m.get('event')
+            if not m['error'] and m['answered_share'] is not None and m['answered_share'] < 0.9 and e != 'drivemate':
+                notes.append(f"- {NAMES[e]} {c}: returned a position for only {m['answered_share']:.0%} of the fixes "
+                             "(the matcher drops fixes it judges redundant or unmatchable).")
             if m['error']:
                 notes.append(f"- {NAMES[e]} {c}: the matcher failed for the whole trace ({m['error'][:100]}).")
             if ev and not ev.get('recovered'):

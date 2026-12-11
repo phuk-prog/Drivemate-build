@@ -33,7 +33,7 @@ OBJECTIVE = {
     'graphhopper': 'GET /route profile=car, CH enabled, config-example (default custom model: fastest)'}
 MATCHING = {
     'osrm': f'GET /match/v1/driving: polyline6 coordinates, timestamps, radiuses={SEARCH_RADIUS_M} for every fix, '
-            'overview=false, gaps=split (default)',
+            'overview=false, gaps=split (default); osrm-routed started with --max-matching-size 1000 (the default 100 is shorter than this drive)',
     'valhalla': f'POST /trace_attributes shape_match=map_snap, use_timestamps, trace_options search_radius='
                 f'{SEARCH_RADIUS_M}, gps_accuracy = the accuracy the phone reports, other options default',
     'graphhopper': 'POST /match (GPX track with timestamps) profile=car, type=extended_json, gps_accuracy = the '
@@ -189,7 +189,9 @@ def main():
     adapter = adapters.ADAPTERS[engine](*sys.argv[4:5])
     base = adapter.base
     o, d = scenario['pair']['o'], scenario['pair']['d']
-    result = {'engine': engine, 'version': adapter.version(), 'objective': OBJECTIVE[engine],
+    vfile = Path(out_dir, 'version.txt')  # written by the workflow when it started the engine
+    version = vfile.read_text(encoding='utf-8').strip() if vfile.exists() else ''
+    result = {'engine': engine, 'version': version or adapter.version(), 'objective': OBJECTIVE[engine],
               'matching': MATCHING[engine], 'pair': scenario['pair']['id']}
     route, summary = route_summary(adapter, o, d)
     result['route'] = summary
