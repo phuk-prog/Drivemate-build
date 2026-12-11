@@ -87,6 +87,7 @@ public class NavLabDriveTest {
                         .put("ms", Math.round(ms * 100) / 100.0);
             }
             rows.put(row);
+            relieveMemory(rows.length());
         }
         Log.i(TAG, "ROUTES " + ok + "/" + rows.length());
 
@@ -170,6 +171,7 @@ public class NavLabDriveTest {
                     ? (Object) (Math.round(100.0 * (now / base - 1.0) * 100) / 100.0) : JSONObject.NULL);
             row.put("heading_used", false);
             rows.put(row);
+            relieveMemory(rows.length());
         }
         JSONObject out = new JSONObject().put("engine", "drivemate-app").put("version", "app 2.3.26, emulator, offline")
                 .put("faults", rows.length()).put("ok", ok).put("rows", rows);
@@ -179,6 +181,19 @@ public class NavLabDriveTest {
             f.write(out.toString().getBytes(StandardCharsets.UTF_8));
         }
         Log.i(TAG, "REROUTES " + ok + "/" + rows.length());
+    }
+
+    /**
+     * Planning many routes in one process fills the 192 MB heap with parsed map tiles (DmTileEngine caches them as
+     * JSON trees) and ends in OutOfMemoryError. The app drops those caches on memory pressure through
+     * NativeRegionPacks.releaseMemory(); do the same every few routes so the lab measures routing, not the cache.
+     * A finding to look at in the app itself: the tile cache is not bounded for this many routes in one session.
+     */
+    private static void relieveMemory(int done) {
+        if (done % 4 == 0) {
+            NativeRegionPacks.releaseMemory();
+            System.gc();
+        }
     }
 
     private static String describe(Exception e) {
