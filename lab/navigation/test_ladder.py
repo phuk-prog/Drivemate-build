@@ -57,8 +57,17 @@ class LadderTest(unittest.TestCase):
         self.assertEqual(res['next_rung'], 1)
 
     def test_same_roads_but_optimistic_time(self):
+        # travel time is reported but not scored (no validated reference yet)
         res = self.run_case(row('rung1-00', straight(7), 400, 20))
-        self.assertIn('travel time 20 s vs 60 s', ' '.join(res['results']['drivemate'][0]['fails']))
+        r = res['results']['drivemate'][0]
+        self.assertEqual(r['fails'], [])
+        self.assertIn('travel time 20 s vs 60 s', ' '.join(r['info']))
+        ladder.TIME_COUNTS = True
+        try:
+            res = self.run_case(row('rung1-00', straight(7), 400, 20))
+            self.assertIn('travel time 20 s vs 60 s', ' '.join(res['results']['drivemate'][0]['fails']))
+        finally:
+            ladder.TIME_COUNTS = False
 
     def run_with_diag(self, dm_row, refs, diag):
         with tempfile.TemporaryDirectory() as d:

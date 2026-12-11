@@ -43,6 +43,7 @@ LEN_PCT, LEN_M = 5.0, 30.0    # length within +-5 % (or 30 m) of the expected ro
 REF_PCT = 5.0         # a route is as good as the agreed one when the neutral free-flow model times it within +5 %
 ALT_PCT = 10.0        # a route identical to another legal, clean engine's route is accepted up to +10 % length
 TIME_PCT, TIME_S = 20.0, 30.0  # travel time within +-20 % (or 30 s) of the median of the other engines
+TIME_COUNTS = False   # travel time is reported but does not decide pass/fail: no validated reference exists yet (needs real drives)
 MAX_MS = 1000.0       # warm routing time
 STEP = 5.0
 
@@ -345,8 +346,12 @@ def finish_time_and_quality(res, pair, engine, data, rules, quality, exp, g, oth
         med = st.median(data[e]['rows'][pid]['duration_s'] for e in same)
         v['time_ratio'] = round(row['duration_s'] / med, 3) if med else None
         if med and abs(row['duration_s'] - med) > max(TIME_PCT / 100 * med, TIME_S):
-            res['fails'].append(f"travel time {row['duration_s']:.0f} s vs {med:.0f} s median of the engines on the "
-                                f"same roads ({100 * (row['duration_s'] / med - 1):+.0f} %, limit +-{TIME_PCT:g} %)")
+            msg = (f"travel time {row['duration_s']:.0f} s vs {med:.0f} s median of the engines on the "
+                   f"same roads ({100 * (row['duration_s'] / med - 1):+.0f} %, limit +-{TIME_PCT:g} %)")
+            if TIME_COUNTS:
+                res['fails'].append(msg)
+            else:
+                res.setdefault('info', []).append(msg)
 
     # U-turns and service-road shortcuts, from the roads actually driven (diagnose.py) when available.
     q = quality.get(engine, {}).get(pid)
@@ -395,7 +400,8 @@ def score(directory, rung):
             cat['roads'] += 'different roads' not in f and 'matches no' not in f and 'no agreed route;' not in f \
                 and 'no route' not in f
             cat['length'] += 'length' not in f and 'no route' not in f
-            cat['time'] += 'travel time' not in f and 'average speed' not in f and 'no route' not in f
+            cat['time'] += 'travel time' not in f and not any('travel time' in i for i in r.get('info', [])) \
+                and 'average speed' not in f and 'no route' not in f
             cat['service'] += 'service road' not in f and 'no route' not in f
             cat['uturns'] += 'U-turn' not in f and 'no route' not in f
             cat['speed'] += 'took' not in f and 'no route' not in f
@@ -431,6 +437,9 @@ def to_markdown(res):
                 'same rules rate them all.' + ('' if res.get('rules_checked') else ' Road rules were NOT checked '
                 '(no diagnose.json).'), '']
     for e, rows in res['results'].items():
+        for r in rows:
+            for i in r.get('info', []):
+                out.append(f"- `{r['pair']}` travel time (reported, not scored): {i.replace('travel time ', '', 1)}")
         bad = [r for r in rows if r['fails']]
         out.append(f"## {e}: {len(bad)} pair(s) with problems")
         for r in rows:
