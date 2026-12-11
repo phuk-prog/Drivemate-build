@@ -2,7 +2,7 @@
 import hashlib,subprocess,sys,urllib.request
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-REF="5006fc7a520ca6640799a99bc98f90de86924f3b"  # Drivemate-map main after #39: lane links both directions, camera directions, lane tag checks
+REF="c7e1e7f3b915a7467ffae224344ded835b281f2a"  # 5006fc7 (Drivemate-map main after #39) + via-way turn restrictions modelled per junction
 work=ROOT/"stockport-unified-work";work.mkdir(exist_ok=True)
 for name in ("prepare_stockport_unified.py","compile_dmtiles.py","verify_unified_geometry.py","build_uk_roads.py","build_traffic_signals.py","test_traffic_signals.py","build_roadside_points.py","test_roadside_points.py"):
     with urllib.request.urlopen(f"https://raw.githubusercontent.com/phuk-prog/Drivemate-map/{REF}/tools/{name}",timeout=60) as r:data=r.read(2_000_001)

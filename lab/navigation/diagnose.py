@@ -41,6 +41,7 @@ class Reader(osmium.SimpleHandler):
         super().__init__()
         self.box = box
         self.ways, self.restrictions, self.barriers = {}, [], {}
+        self.via_way_restrictions = []
 
     def node(self, n):
         b = n.tags.get('barrier')
@@ -69,6 +70,11 @@ class Reader(osmium.SimpleHandler):
         for x in r.members:
             if x.role in m:
                 m[x.role].append((x.type, x.ref))
+        via_ways = [ref for ty, ref in m['via'] if ty == 'w']
+        if len(m['from']) == 1 and len(m['to']) == 1 and via_ways:
+            self.via_way_restrictions.append({'id': r.id, 'kind': kind, 'from': m['from'][0][1], 'vias': via_ways,
+                                              'to': m['to'][0][1]})
+            return
         if len(m['from']) == 1 and len(m['to']) == 1 and len(m['via']) == 1 and m['via'][0][0] == 'n':
             self.restrictions.append({'id': r.id, 'kind': kind, 'from': m['from'][0][1], 'via': m['via'][0][1],
                                       'to': m['to'][0][1]})
@@ -117,6 +123,7 @@ class Net:
 
     def __init__(self, reader):
         self.r = reader
+        self._closed = {}
         self.grid = {}
         for wid, w in reader.ways.items():
             pts = w['nodes']
@@ -125,6 +132,14 @@ class Net:
                 for i in range(int(min(a[0], b[0]) // self.CELL) - 1, int(max(a[0], b[0]) // self.CELL) + 2):
                     for j in range(int(min(a[1], b[1]) // self.CELL) - 1, int(max(a[1], b[1]) // self.CELL) + 2):
                         self.grid.setdefault((i, j), []).append((wid, k, a, b))
+
+    CLOSED_WAY_PENALTY_M = 1.0
+    AGAINST_ONEWAY_PENALTY_M = 1.0
+
+    def closed_to_cars(self, wid):
+        if wid not in self._closed:
+            self._closed[wid] = bool(no_entry(self.r.ways[wid]['tags']))
+        return self._closed[wid]
 
     def match(self, geometry):
         """Sequence of (way id, +1 along the way / -1 against it, first point index) for a route."""
@@ -145,6 +160,11 @@ class Net:
                 if abs(cos) < 0.7:
                     continue
                 score = d - 3 * abs(cos)
+                ow = oneway_sign(self.r.ways[wid]['tags'])
+                if ow and ow != (1 if cos > 0 else -1):
+                    score += self.AGAINST_ONEWAY_PENALTY_M  # beside a road that allows this direction, prefer it
+                if self.closed_to_cars(wid):
+                    score += self.CLOSED_WAY_PENALTY_M  # beside a real road, the road is the likelier match
                 if best is None or score < best[0]:
                     best = (score, wid, 1 if cos > 0 else -1)
             if best and (not seq or seq[-1][:2] != (best[1], best[2])):
@@ -160,6 +180,54 @@ class Net:
             if n[0] in na:
                 return n[0]
         return None
+
+    def turns_back(self, a, sa, b, sb, via):
+        """True when driving from way a into way b at node via turns the car round (>= 135 degrees).
+        When the geometry cannot tell, the restriction is applied."""
+        na, nb = self.r.ways[a]['nodes'], self.r.ways[b]['nodes']
+        ia = next((i for i, n in enumerate(na) if n[0] == via), None)
+        ib = next((i for i, n in enumerate(nb) if n[0] == via), None)
+        if ia is None or ib is None:
+            return True
+        prev = na[ia - 1 if sa > 0 else ia + 1] if 0 <= (ia - 1 if sa > 0 else ia + 1) < len(na) else None
+        nxt = nb[ib + 1 if sb > 0 else ib - 1] if 0 <= (ib + 1 if sb > 0 else ib - 1) < len(nb) else None
+        if prev is None or nxt is None:
+            return True
+        here = na[ia]
+
+        def bearing(p, q):
+            return math.degrees(math.atan2((q[2] - p[2]) * math.cos(math.radians(p[1])), q[1] - p[1]))
+        return abs((bearing(here, nxt) - bearing(prev, here) + 180) % 360 - 180) >= 135
+
+    def via_way_problems(self, seq, pts):
+        """no_* / only_* restrictions that run through connecting roads: from-road, via road(s), to-road."""
+        out, ways = [], [s[0] for s in seq]
+        for r in self.r.via_way_restrictions:
+            f, vias, t = r['from'], set(r['vias']), r['to']
+            if f not in self.r.ways or t not in self.r.ways or not vias <= set(self.r.ways):
+                continue
+            junction = set.intersection({n[0] for n in self.r.ways[f]['nodes']},
+                                        set().union(*({n[0] for n in self.r.ways[v]['nodes']} for v in vias)))
+            for i, w in enumerate(ways):
+                if w != f or i + 1 >= len(ways):
+                    continue
+                j = i + 1
+                nxt = ways[j]
+                if nxt == f:
+                    continue
+                entered = nxt in vias
+                while j < len(ways) and ways[j] in vias:
+                    j += 1
+                end = ways[j] if j < len(ways) else None
+                if r['kind'].startswith('no_'):
+                    bad = entered and end == t
+                else:
+                    bad = bool(junction) and self.shared_node(f, nxt) in junction and nxt not in vias and nxt != t \
+                        or entered and end is not None and end != t
+                if bad:
+                    out.append({'kind': 'banned-turn', 'restriction': r['id'], 'rule': r['kind'] + ' (via way)',
+                                'from_way': f, 'to_way': end if entered else nxt, 'at': ladder.latlon(*pts[seq[i + 1][2]])})
+        return out
 
     def problems(self, geometry):
         seq, pts = self.match(geometry)
@@ -195,9 +263,12 @@ class Net:
             for r in self.r.restrictions:
                 if r['from'] != a or r['via'] != via:
                     continue
+                if r['kind'].endswith('u_turn') and not self.turns_back(a, sa, b, sb, via):
+                    continue  # tagged U-turn, but the road carries straight on (one road split in two ways)
                 if (r['kind'].startswith('no_') and r['to'] == b) or (r['kind'].startswith('only_') and r['to'] != b):
                     out.append({'kind': 'banned-turn', 'restriction': r['id'], 'rule': r['kind'], 'from_way': a,
                                 'to_way': b, 'at': ladder.latlon(*pts[k])})
+        out.extend(self.via_way_problems(seq, pts))
         passed = set()
         for wid in set(ways):
             passed |= {n[0] for n in self.r.ways[wid]['nodes']}
