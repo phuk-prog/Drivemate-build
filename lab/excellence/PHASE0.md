@@ -1,0 +1,7 @@
+# Phase 0 — Excellence foundation (draft)
+This branch adds benchmark tooling only; production source and release settings unchanged.
+Drivemate-build is the owner-designated home of the Excellence benchmark programme; preserve APK and build routing variants as separate candidates. Preserve both commits in phase0-baseline.json; do not overwrite or merge routing until identical controlled benchmarks are available.
+Targets are proposed, not competitor measurements or approved release criteria. The target register covers the existing 41 features; scope-review entries are not silently considered passed. Define fixture, timing boundaries, denominators, confidence intervals, device and network per metric before approval. The gate is an initial whole-report validator, not yet integrated into CI or existing collectors. It rejects incomplete reports and cannot approve proposed targets. Rate sample floors are screening minima; rare failure claims need independent representative samples and confidence bounds.
+Run: python3 -m unittest discover -s lab/excellence -p test_excellence_gate.py
+Run gate: python3 lab/excellence/excellence_gate.py lab/excellence/targets.json REPORT.json
+Next: review source variants; capture exact engine image digests, dataset hashes and run commits; add adapters for existing reports, independent reference datasets and physical-device profile; run baseline; wire gate into CI after evidence validation. Do not restart disabled improvement loop or relax existing gates.

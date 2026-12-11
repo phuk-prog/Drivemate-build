@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "status": "historical_evidence_only",
+  "sources": {
+    "apk": "08f9bfe7a22d1397d7a8ff2ae97122b78d92f5e4",
+    "build": "fa9352ded9ceb62c14debdbbbb2e86f4f11b4889",
+    "map": "0f5ad48738c37a0d9449e4f20b6b9ff6135a3ec9"
+  },
+  "source_differences": [
+    "DmTileEngine.java",
+    "RoadUsePenalty.java (build only)",
+    "RouteDelays.java (build only)"
+  ],
+  "evidence": [
+    {
+      "run": 48855505978,
+      "metric": "ladder rung 1",
+      "passed": 10,
+      "total": 10
+    },
+    {
+      "run": 48855509325,
+      "metric": "ladder rung 2",
+      "passed": 20,
+      "total": 20
+    },
+    {
+      "run": 48855513128,
+      "metric": "ladder rung 3",
+      "passed": 30,
+      "total": 30
+    },
+    {
+      "run": 48855516204,
+      "metric": "ladder rung 4",
+      "passed": 49,
+      "total": 50,
+      "failed_case": "rung4-28"
+    },
+    {
+      "run": 48859023837,
+      "metric": "emulator time to first roads",
+      "value": 1264,
+      "unit": "ms",
+      "scope": "map setup to roads; not app startup"
+    }
+  ],
+  "blockers": [
+    "Verify exact commit for each historical run before treating it as baseline",
+    "Compare APK and build routing variants on same pinned dataset",
+    "Pin OSRM image digest and other engine dependencies",
+    "Select physical reference device",
+    "Collect real GPS and ETA reference evidence",
+    "Execute fresh baseline and validator tests"
+  ]
+}

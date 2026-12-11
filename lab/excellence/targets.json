@@ -1,0 +1,756 @@
+{
+  "schema": 1,
+  "status": "proposed_pending_calibration",
+  "profile": "normal-reference-device-TBD",
+  "features": [
+    {
+      "id": "route-online",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "route-online.route_display_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 500,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "route-online.valid_route_success",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.999,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "route-offline",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "route-offline.warm_local_engine_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 50,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "route-offline.local_route_display_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 500,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "route-offline.valid_route_success",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.999,
+          "statistic": "rate",
+          "min_samples": 1000
+        },
+        {
+          "id": "route-offline.known_illegal_routes",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "route-national",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "route-national.cross_pack_success",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.999,
+          "statistic": "rate",
+          "min_samples": 1000
+        },
+        {
+          "id": "route-national.long_route_display_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 2000,
+          "statistic": "p95",
+          "min_samples": 100
+        }
+      ]
+    },
+    {
+      "id": "reroute",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "reroute.confirmed_deviation_to_guidance_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 2500,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "reroute.success",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.999,
+          "statistic": "rate",
+          "min_samples": 1000
+        },
+        {
+          "id": "reroute.false_reroute",
+          "unit": "fraction",
+          "op": "lt",
+          "target": 0.001,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "route-alternatives",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "route-alternatives.alternatives_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 2000,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "route-alternatives.valid_alternatives",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "route-preferences",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "route-preferences.mandatory_restriction_compliance",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "route-multistop",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "route-multistop.stop_progression_correct",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "route-vehicle",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "route-vehicle.supported_restriction_compliance",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "eta",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "eta.absolute_percent_error.p50",
+          "unit": "fraction",
+          "op": "lte",
+          "target": 0.05,
+          "statistic": "p50",
+          "min_samples": 100
+        },
+        {
+          "id": "eta.absolute_percent_error.p95",
+          "unit": "fraction",
+          "op": "lte",
+          "target": 0.15,
+          "statistic": "p95",
+          "min_samples": 100
+        }
+      ]
+    },
+    {
+      "id": "gps-filter",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "gps-filter.open_sky_error_m",
+          "unit": "m",
+          "op": "lte",
+          "target": 5,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "gps-filter.urban_error_m",
+          "unit": "m",
+          "op": "lte",
+          "target": 15,
+          "statistic": "p95",
+          "min_samples": 100
+        }
+      ]
+    },
+    {
+      "id": "heading",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "heading.moving_heading_error_deg",
+          "unit": "deg",
+          "op": "lte",
+          "target": 5,
+          "statistic": "p95",
+          "min_samples": 100
+        }
+      ]
+    },
+    {
+      "id": "dead-reckoning",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "dead-reckoning.recovery_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 2000,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "dead-reckoning.false_reroutes_on_route_outage",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "map-matching",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "map-matching.correct_road",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.995,
+          "statistic": "rate",
+          "min_samples": 1000
+        },
+        {
+          "id": "map-matching.processing_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 50,
+          "statistic": "p95",
+          "min_samples": 100
+        }
+      ]
+    },
+    {
+      "id": "marker-motion",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "marker-motion.fix_to_display_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 250,
+          "statistic": "p95",
+          "min_samples": 100
+        }
+      ]
+    },
+    {
+      "id": "speed-limits",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "speed-limits.verified_accuracy",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.99,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "speed-changes",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "speed-changes.confirmed_transition_display_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 500,
+          "statistic": "p95",
+          "min_samples": 100
+        }
+      ]
+    },
+    {
+      "id": "enforcement",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "enforcement.verified_alert_correctness",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "lanes",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "lanes.verified_lane_correctness",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.995,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "junctions",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "junctions.verified_roundabout_correctness",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000
+        },
+        {
+          "id": "junctions.manoeuvre_correctness",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.999,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "traffic",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "traffic.received_update_processing_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 1000,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "traffic.confirmed_closure_compliance",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "voice",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "voice.trigger_to_audible_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 200,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "voice.obsolete_instructions",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "map-engine",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "map-engine.presented_deadline_miss_fraction",
+          "unit": "fraction",
+          "op": "lt",
+          "target": 0.01,
+          "statistic": "rate",
+          "min_samples": 1000
+        },
+        {
+          "id": "map-engine.frozen_frames",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "map-style",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "map-style.verified_critical_visual_errors",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "street-names",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "street-names.verified_critical_label_errors",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "route-line",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "route-line.route_visibility_failures",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "buildings",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "buildings.verified_geometry_errors_in_fixture",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "search.suggestions_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 200,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "search.top3_accuracy",
+          "unit": "fraction",
+          "op": "gte",
+          "target": 0.98,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "destinations",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "destinations.save_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 100,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "destinations.persistence",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "offline-maps",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "offline-maps.pack_integrity",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "background",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "background.resume_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 150,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "background.journey_state_loss",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "settings.open_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 200,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "settings.persistence",
+          "unit": "fraction",
+          "op": "eq",
+          "target": 1,
+          "statistic": "rate",
+          "min_samples": 1000
+        }
+      ]
+    },
+    {
+      "id": "music",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "music.audio_focus_failures",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "diagnostics.verified_report_privacy_failures",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "accessibility",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "accessibility.essential_control_failures",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "layouts",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "layouts.essential_control_clipping",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "android-auto",
+      "scope": "scope_review",
+      "metrics": []
+    },
+    {
+      "id": "extras",
+      "scope": "scope_review",
+      "metrics": []
+    },
+    {
+      "id": "telemetry",
+      "scope": "scope_review",
+      "metrics": []
+    },
+    {
+      "id": "startup",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "startup.cold_usable_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 1000,
+          "statistic": "p95",
+          "min_samples": 100
+        },
+        {
+          "id": "startup.warm_usable_ms",
+          "unit": "ms",
+          "op": "lte",
+          "target": 300,
+          "statistic": "p95",
+          "min_samples": 100
+        }
+      ]
+    },
+    {
+      "id": "supply-chain",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "supply-chain.mandatory_integrity_gate_failures",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    },
+    {
+      "id": "privacy",
+      "scope": "applicable_pending_review",
+      "metrics": [
+        {
+          "id": "privacy.unauthorised_location_disclosures",
+          "unit": "count",
+          "op": "eq",
+          "target": 0,
+          "statistic": "count",
+          "min_samples": 1
+        }
+      ]
+    }
+  ],
+  "cross_cutting": [
+    {
+      "id": "resources.memory_mb",
+      "unit": "MB",
+      "op": "lte",
+      "target": 250,
+      "statistic": "p95",
+      "min_samples": 100
+    },
+    {
+      "id": "resources.retained_growth",
+      "unit": "fraction",
+      "op": "lte",
+      "target": 0.05,
+      "statistic": "p95",
+      "min_samples": 100
+    },
+    {
+      "id": "resources.screen_on_battery_per_hour",
+      "unit": "fraction/h",
+      "op": "lte",
+      "target": 0.1,
+      "statistic": "p95",
+      "min_samples": 100
+    },
+    {
+      "id": "reliability.crash_free",
+      "unit": "fraction",
+      "op": "gte",
+      "target": 0.9999,
+      "statistic": "rate",
+      "min_samples": 30000
+    }
+  ]
+}
