@@ -98,6 +98,22 @@ jobs:
             python3 run_queries.py $e ../../results/pairs.json ../../results/$e.json
           done
 
+      - name: Routing engine unit tests
+        run: |
+          ./gradlew --no-daemon :app:testDebugUnitTest --tests '*DmTileEngine*' --tests '*TurnPenalty*' \
+            --tests '*RoadUsePenalty*' --tests '*RoutePreferences*' --tests '*DmTileLazyParse*' \
+            | grep -E "tests completed|FAILED|BUILD" || true
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t = f = 0
+          for x in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+              r = ET.parse(x).getroot(); t += int(r.get('tests')); f += int(r.get('failures')) + int(r.get('errors'))
+              for c in r.iter('testcase'):
+                  for bad in list(c.findall('failure')) + list(c.findall('error')):
+                      print('FAILED', c.get('classname'), c.get('name'), (bad.get('message') or '')[:300])
+          print(f'ENGINE_UNIT_TESTS {t} tests, {f} failed')
+          raise SystemExit(1 if f or not t else 0)
+          PY
       - name: Route the pairs with DriveMate's engine
         run: |
           NAVLAB_FAULTS="" NAVLAB_PAIRS="$PWD/results/pairs.json" NAVLAB_PACK="$PWD/app/src/main/assets/dmtiles-stockport" \
