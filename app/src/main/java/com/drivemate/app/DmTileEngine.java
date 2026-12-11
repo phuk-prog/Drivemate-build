@@ -173,6 +173,13 @@ public final class DmTileEngine {
         JSONArray roadsideNodes()throws JSONException{return roadsideNodes.get();}
         JSONArray enforcement()throws JSONException{return enforcement.get();}
         private PlacePrefixIndex placeIndex;
+        private Map<Long,JSONObject> roadsideById;
+        /** Tags of a signal / crossing / calming node of this cell, or null. */
+        JSONObject roadsideTags(long node)throws JSONException{
+            if(roadsideById==null){roadsideById=new HashMap<>();JSONArray all=roadsideNodes();
+                if(all!=null)for(int i=0;i<all.length();i++){JSONArray r=all.getJSONArray(i);roadsideById.put(r.getLong(0),r.optJSONObject(3));}}
+            return roadsideById.get(node);
+        }
         private Map<Long,JSONObject> roadTags;
         JSONObject roadTags(long way)throws JSONException{
             if(roadTags==null){roadTags=new HashMap<>();JSONArray all=features();for(int i=0;i<all.length();i++){JSONArray f=all.getJSONArray(i);roadTags.put(f.getLong(0),f.getJSONObject(1));}}
@@ -397,6 +404,25 @@ public final class DmTileEngine {
         if(p==null){p=RoadUsePenalty.profile(load(cell).roadTags(way));roadUseCache.put(way,p);}
         return RoadUsePenalty.apply(p,seconds,metres);
     }
+    /** Adds {@link RouteDelays} to the real travel seconds along the found path. Shown ETA only: the search is done. */
+    private void addJunctionDelays(State end)throws Exception{
+        List<State> path=new ArrayList<>();for(State s=end;s!=null;s=s.parent)path.add(s);Collections.reverse(path);
+        double extra=0;double[] lastAt=new double[4];Arrays.fill(lastAt,-1e9);
+        for(int i=0;i<path.size();i++){
+            State s=path.get(i);s.real+=extra;
+            if(i==0||i==path.size()-1)continue;
+            double delay=0;
+            int kind=RouteDelays.kind(load(s.node.cell).roadsideTags(s.node.id));
+            if(kind!=RouteDelays.NONE&&s.distance-lastAt[kind]>RouteDelays.MERGE_METRES){delay+=RouteDelays.seconds(kind);lastAt[kind]=s.distance;}
+            if(s.way!=path.get(i+1).way){
+                State before=path.get(i-1),after=path.get(i+1);
+                for(int j=i-1;j>0&&s.distance-path.get(j).distance<RouteDelays.TURN_ARM_METRES;j--)before=path.get(j-1);
+                for(int j=i+1;j<path.size()-1&&path.get(j).distance-s.distance<RouteDelays.TURN_ARM_METRES;j++)after=path.get(j+1);
+                delay+=RouteDelays.turnSeconds(TurnPenalty.turnDegrees(before.node.point,s.node.point,after.node.point));
+            }
+            extra+=delay;
+        }
+    }
     static final double SNAP_RADIUS_METRES=350;
     /** Junctions tried at each end before giving up; the nearest can be in an isolated pocket. */
     static final int START_CANDIDATES=12,END_CANDIDATES=6,MAX_ATTEMPTS=16;
@@ -458,7 +484,7 @@ public final class DmTileEngine {
         while(!q.isEmpty()&&count<MAX_NODES&&best.size()<180000&&q.size()<160000&&SystemClock.elapsedRealtime()-began<25000){
             checkCancelled();
             State s=q.poll();if(s.cost>best.getOrDefault(s.edge,Double.POSITIVE_INFINITY)+1e-7)continue;
-            if(s.node.id==b.id){android.util.Log.i("DriveMateRoute","search "+count+" junctions, "+(SystemClock.elapsedRealtime()-began)+" ms");return new Route(s,count,SystemClock.elapsedRealtime()-began);}
+            if(s.node.id==b.id){android.util.Log.i("DriveMateRoute","search "+count+" junctions, "+(SystemClock.elapsedRealtime()-began)+" ms");addJunctionDelays(s);return new Route(s,count,SystemClock.elapsedRealtime()-began);}
             count++;List<long[]> rs=rules(s);
             Node here=s.node;here.parse();
             for(int i=0;i<here.eId.length;i++){

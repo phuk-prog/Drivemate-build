@@ -101,7 +101,7 @@ jobs:
       - name: Routing engine unit tests
         run: |
           ./gradlew --no-daemon :app:testDebugUnitTest --tests '*DmTileEngine*' --tests '*TurnPenalty*' \
-            --tests '*RoadUsePenalty*' --tests '*RoutePreferences*' --tests '*DmTileLazyParse*' \
+            --tests '*RoadUsePenalty*' --tests '*RouteDelays*' --tests '*RoutePreferences*' --tests '*DmTileLazyParse*' \
             | grep -E "tests completed|FAILED|BUILD" || true
           python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET
