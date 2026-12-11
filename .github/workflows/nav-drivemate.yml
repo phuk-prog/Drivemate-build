@@ -29,8 +29,9 @@ jobs:
           mkdir -p results
           FAULTS=""; [ -f lab/navigation/faults.json ] && FAULTS="$PWD/lab/navigation/faults.json"
           NAVLAB_FAULTS="$FAULTS" NAVLAB_PAIRS="$PWD/lab/navigation/pairs.json" NAVLAB_PACK="$PWD/app/src/main/assets/dmtiles-stockport" \
-            NAVLAB_OUT="$PWD/results/drivemate.json" \\n            ./gradlew --no-daemon :app:testDebugUnitTest --tests '*NavLabRunnerTest' -i | grep -E "drivemate( reroute)?:|FAILED|BUILD" || true
-          NAVLEGAL=1 NAVLAB_PAIRS="$PWD/lab/navigation/pairs.json" NAVLAB_PACK="$PWD/app/src/main/assets/dmtiles-stockport" NAVLAB_OUT="$PWD/results/drivemate.json" \n            ./gradlew --no-daemon :app:testDebugUnitTest --tests '*NavLegalDiagTest' -i | grep -E "drivemate:|FAILED|BUILD|error:" || true
+            NAVLAB_OUT="$PWD/results/drivemate.json" \
+            ./gradlew --no-daemon :app:testDebugUnitTest --tests '*NavLabRunnerTest' -i | grep -E "drivemate( reroute)?:|FAILED|BUILD" || true
+          NAVLEGAL=1 NAVLAB_PAIRS="$PWD/lab/navigation/pairs.json" NAVLAB_PACK="$PWD/app/src/main/assets/dmtiles-stockport" NAVLAB_OUT="$PWD/results/drivemate.json" ./gradlew --no-daemon :app:testDebugUnitTest --tests '*NavLegalDiagTest' -i | grep -E "drivemate:|FAILED|BUILD|error:" || true
           ls -l results
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
