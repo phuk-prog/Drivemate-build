@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "historical_evidence_only",
+  "status": "diagnostic_evidence_only",
   "sources": {
     "apk": "08f9bfe7a22d1397d7a8ff2ae97122b78d92f5e4",
     "build": "fa9352ded9ceb62c14debdbbbb2e86f4f11b4889",
@@ -54,8 +54,9 @@
     "Compare APK and build routing variants on same pinned dataset",
     "Pin OSRM image digest and other engine dependencies",
     "Collect real GPS and ETA reference evidence",
-    "Execute fresh baseline and validator tests",
-    "Physical reference evidence remains external, not emulator engineering acceptance"
+    "Physical reference evidence remains external, not emulator engineering acceptance",
+    "Verify artifact contents and concrete engine hashes; reproduce using approved immutable pins",
+    "Fresh APK variant comparison and independent route truth; diagnostic rung-4 failure remains"
   ],
   "source_blob_sha": {
     "build": {
@@ -65,6 +66,42 @@
     },
     "apk": {
       "DmTileEngine": "a55eaec98709324cb4632be55739a09591d1e3cb"
+    }
+  },
+  "fresh_diagnostic": {
+    "run": 48873959456,
+    "head_sha": "d26eafc2c548c12b262890cc3648495b9db75637",
+    "artifact_id": 16569812199,
+    "artifact_sha256": "b609071caf32074a4ab4419f2e698069684e7aa04a5c5d02e09681f41e4c6ee6",
+    "scope": "Stockport rung 4, host/JVM diagnostic, no road validation",
+    "unit_tests": {
+      "passed": 46,
+      "total": 46
+    },
+    "ladder": {
+      "drivemate": {
+        "passed": 49,
+        "total": 50
+      },
+      "osrm": {
+        "passed": 45,
+        "total": 50
+      },
+      "valhalla": {
+        "passed": 38,
+        "total": 50
+      },
+      "graphhopper": {
+        "passed": 37,
+        "total": 50
+      }
+    },
+    "failure": {
+      "id": "rung4-28",
+      "road_overlap_fraction": 0.48,
+      "route_m": 5101,
+      "reference_m": 3919,
+      "acceptance": "failed; not corrected or approved"
     }
   }
 }

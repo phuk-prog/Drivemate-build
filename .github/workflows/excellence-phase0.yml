@@ -17,3 +17,35 @@ jobs:
         run: python3 -m unittest discover -s lab/excellence -p 'test_*.py' -v
       - name: Check target registry
         run: python3 lab/excellence/check_registry.py
+  audit-baseline:
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 8
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Recheck immutable diagnostic artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/16569812199/zip" -o baseline.zip
+          echo "b609071caf32074a4ab4419f2e698069684e7aa04a5c5d02e09681f41e4c6ee6  baseline.zip" | sha256sum --check
+          python3 - <<'PY'
+          import hashlib, zipfile, re
+          with zipfile.ZipFile("baseline.zip") as z:
+              def read(name):
+                  return z.read(name).decode("utf-8").strip()
+              assert read("commit.txt") == "d26eafc2c548c12b262890cc3648495b9db75637"
+              for name in ("engine-images.txt", "input-sha256.txt", "graphhopper-sha256.txt", "commit.txt"):
+                  print(name)
+                  print(read(name))
+              for line in read("result-sha256.txt").splitlines():
+                  expected, path = line.split(None, 1)
+                  name = path.strip().removeprefix("results/")
+                  assert re.fullmatch(r"[a-zA-Z0-9_.-]+\.json", name), name
+                  assert hashlib.sha256(z.read(name)).hexdigest() == expected, name
+              print("Verified archived raw result hashes; diagnostic only")
+          PY
