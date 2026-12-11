@@ -134,6 +134,7 @@ class Net:
                         self.grid.setdefault((i, j), []).append((wid, k, a, b))
 
     CLOSED_WAY_PENALTY_M = 1.0
+    AGAINST_ONEWAY_PENALTY_M = 1.0
 
     def closed_to_cars(self, wid):
         if wid not in self._closed:
@@ -159,6 +160,9 @@ class Net:
                 if abs(cos) < 0.7:
                     continue
                 score = d - 3 * abs(cos)
+                ow = oneway_sign(self.r.ways[wid]['tags'])
+                if ow and ow != (1 if cos > 0 else -1):
+                    score += self.AGAINST_ONEWAY_PENALTY_M  # beside a road that allows this direction, prefer it
                 if self.closed_to_cars(wid):
                     score += self.CLOSED_WAY_PENALTY_M  # beside a real road, the road is the likelier match
                 if best is None or score < best[0]:
