@@ -61,11 +61,10 @@ jobs:
       - name: Start OSRM, Valhalla and GraphHopper
         run: |
           set -e
-          O=ghcr.io/project-osrm/osrm-backend:latest
-          V=ghcr.io/valhalla/valhalla:3.9.3
+          O=$(python3 -c 'import json;print(json.load(open("lab/excellence/engine-lock.json"))["containers"]["osrm"])')
+          V=$(python3 -c 'import json;print(json.load(open("lab/excellence/engine-lock.json"))["containers"]["valhalla"])')
+          python3 -c 'import json; d=json.load(open("lab/excellence/engine-lock.json"))["files"]; print("\n".join(d[p]+"  "+p for p in ("data/clip.osm.pbf","results/pairs.json")))' | sha256sum --check
           docker pull -q "$O"; docker pull -q "$V"
-          O=$(docker image inspect "$O" --format '{{index .RepoDigests 0}}')
-          V=$(docker image inspect "$V" --format '{{index .RepoDigests 0}}')
           [[ "$O" =~ @sha256:[0-9a-f]{64}$ && "$V" =~ @sha256:[0-9a-f]{64}$ ]]
           printf '%s\n%s\n' "$O" "$V" > results/engine-images.txt
           git rev-parse HEAD > results/commit.txt
@@ -86,6 +85,7 @@ jobs:
           docker run -d --name valhalla -p 8002:8002 -v "$PWD/data/valhalla:/data" --entrypoint valhalla_service "$V" /data/valhalla.json 1
           curl -fsL --retry 3 -o gh.jar https://github.com/graphhopper/graphhopper/releases/download/11.1/graphhopper-web-11.1.jar
           curl -fsL --retry 3 -o gh-config.yml https://raw.githubusercontent.com/graphhopper/graphhopper/11.1/config-example.yml
+          python3 -c 'import json; d=json.load(open("lab/excellence/engine-lock.json"))["files"]; print("\n".join(d[p]+"  "+p for p in ("gh.jar","gh-config.yml")))' | sha256sum --check
           sha256sum gh.jar gh-config.yml > results/graphhopper-sha256.txt
           nohup "$JAVA_HOME_21_X64/bin/java" -Xmx3g -Ddw.graphhopper.datareader.file=data/clip.osm.pbf \
             -Ddw.graphhopper.graph.location=data/gh -jar gh.jar server gh-config.yml > data/gh.log 2>&1 &
@@ -140,7 +140,7 @@ jobs:
           osmium tags-filter data/clip.osm.pbf w/highway r/type=restriction n/barrier -o results/roads.osm.pbf --overwrite
           # Preserve the integrity of derived observations; diagnostic only.
           sha256sum results/*.json > results/result-sha256.txt
-          cat results/engine-images.txt results/input-sha256.txt results/graphhopper-sha256.txt >> "$GITHUB_STEP_SUMMARY"
+          cat results/engine-images.txt results/input-sha256.txt results/graphhopper-sha256.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Engine logs
         if: failure()
         run: |

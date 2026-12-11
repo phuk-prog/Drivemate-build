@@ -52,11 +52,10 @@
   ],
   "blockers": [
     "Compare APK and build routing variants on same pinned dataset",
-    "Pin OSRM image digest and other engine dependencies",
     "Collect real GPS and ETA reference evidence",
     "Physical reference evidence remains external, not emulator engineering acceptance",
-    "Verify artifact contents and concrete engine hashes; reproduce using approved immutable pins",
-    "Fresh APK variant comparison and independent route truth; diagnostic rung-4 failure remains"
+    "Fresh APK variant comparison and independent route truth; diagnostic rung-4 failure remains",
+    "Verify immutable pin replay at exact final head; full host toolchain pinning still unapproved"
   ],
   "source_blob_sha": {
     "build": {
@@ -102,6 +101,8 @@
       "route_m": 5101,
       "reference_m": 3919,
       "acceptance": "failed; not corrected or approved"
-    }
+    },
+    "artifact_audit_run": 48875221924,
+    "artifact_integrity": "verified archive bytes and raw result hashes"
   }
 }

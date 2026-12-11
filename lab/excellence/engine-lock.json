@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "provenance": {
+    "run": 48873959456,
+    "artifact": 16569812199,
+    "artifact_sha256": "b609071caf32074a4ab4419f2e698069684e7aa04a5c5d02e09681f41e4c6ee6",
+    "audit_run": 48875221924
+  },
+  "containers": {
+    "osrm": "ghcr.io/project-osrm/osrm-backend@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b",
+    "valhalla": "ghcr.io/valhalla/valhalla@sha256:cf618ccafdead96829282acc81a70aa00947c2f28ddcf118f0194acf2fbc7e9d"
+  },
+  "files": {
+    "data/clip.osm.pbf": "83fd816d1171c9e30dba58785272bdb633d6c468da9a085e4ae2bf6fa8c08895",
+    "results/pairs.json": "f49adb7e0c9f42af730ab59d69ee252414e18f718312f1528b9f4799c4c8ab1b",
+    "gh.jar": "8462f758d9ea49edaded557cec5c687a0a24f004ec371cd4daaeb0534824ea33",
+    "gh-config.yml": "832bb1b5ececaa358892d25609d00faec44056e9ecc3720812f638703b0c7273"
+  }
+}
