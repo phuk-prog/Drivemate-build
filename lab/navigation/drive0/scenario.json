@@ -1,0 +1,31 @@
+{
+ "id": "drive0",
+ "pair": {
+  "id": "pack-short-02",
+  "set": "pack",
+  "band": "short",
+  "o": [
+   53.409491,
+   -2.139193
+  ],
+  "d": [
+   53.406044,
+   -2.154094
+  ],
+  "crow_m": 1059
+ },
+ "selection": {
+  "rule": "pack pair; all four engines routed it; crow 600-1200 m; every route 900-1800 m; every route >= 4 geometric turns; smallest id",
+  "eligible_ids": [
+   "pack-short-02",
+   "pack-short-07",
+   "pack-short-08",
+   "pack-short-20",
+   "pack-short-28",
+   "pack-short-35"
+  ]
+ },
+ "speed_mps": 13.4,
+ "seed": 20261211,
+ "fix_interval_s": 1
+}

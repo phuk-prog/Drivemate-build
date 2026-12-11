@@ -1,0 +1,20 @@
+com.drivemate.app
+color drive_cyan
+color drive_navy
+color drive_surface
+drawable drivemate_launcher_foreground
+drawable drivemate_mark
+drawable ic_cat_charge
+drawable ic_cat_food
+drawable ic_cat_fuel
+drawable ic_cat_parking
+drawable ic_pv_add
+drawable ic_pv_close
+drawable ic_pv_share
+drawable ic_quick_home
+drawable ic_quick_star
+drawable ic_quick_work
+mipmap ic_launcher
+mipmap ic_launcher_round
+string app_name
+xml drivemate_local_network
