@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from copy import deepcopy
 from excellence_gate import validate, validate_matrix, wilson_bound, canonical, digest
 
@@ -85,6 +86,10 @@ class GateTest(unittest.TestCase):
         self.assertLess(wilson_bound(1000,1000),0.999)
         self.assertGreater(wilson_bound(3000,3000),0.999)
         self.assertGreater(wilson_bound(0,1000,upper=True),0.001)
+    def test_emulator_executable_not_path_dependent(self):
+        script=Path(__file__).with_name("check_emulator_profile.sh").read_text()
+        self.assertIn('"$ANDROID_HOME/emulator/emulator" -version',script)
+        self.assertNotIn("\\nemulator -version",script)
     def test_confidence_gate(self):
         m=self.t["features"][0]["metrics"][0]
         m.update(unit="fraction",op="gte",target=0.999,statistic="rate",confidence="wilson_one_sided_95")

@@ -14,7 +14,9 @@ adb shell settings get system font_scale | tr -d '\r' | tee -a phase0-profile/sc
 adb shell getprop ro.build.fingerprint | tr -d '\r' > phase0-profile/fingerprint.txt
 adb shell dumpsys display > phase0-profile/display.txt
 adb shell getprop ro.build.version.sdk > phase0-profile/api.txt
-emulator -version > phase0-profile/emulator.txt 2>&1
+# The emulator runner starts this executable by absolute SDK path; it is not necessarily on PATH.
+test -x "$ANDROID_HOME/emulator/emulator"
+"$ANDROID_HOME/emulator/emulator" -version > phase0-profile/emulator.txt 2>&1 || { cat phase0-profile/emulator.txt; exit 1; }
 sdkmanager --list_installed > phase0-profile/sdk.txt
 sha256sum "$ANDROID_HOME/system-images/android-$api/default/x86_64/package.xml" > phase0-profile/image-package-sha256.txt
 git rev-parse HEAD > phase0-profile/commit.txt
