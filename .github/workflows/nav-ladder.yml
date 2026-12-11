@@ -107,8 +107,10 @@ jobs:
 
       - name: Score
         run: |
-          python3 lab/navigation/ladder.py score results "$RUNG" --md results/ladder.md --json results/ladder.json | tail -1
+          python3 lab/navigation/ladder.py score results "$RUNG" --md results/ladder.md --json results/ladder.json
           cat results/ladder.md >> "$GITHUB_STEP_SUMMARY"
+          # The engines' rows in the log as well (gzip + base64), for sessions that cannot download artifacts.
+          echo "RESULTS_B64_BEGIN"; tar czf - -C results --exclude='*.md' . | base64 -w 0; echo; echo "RESULTS_B64_END"
       - name: Engine logs
         if: failure()
         run: |
