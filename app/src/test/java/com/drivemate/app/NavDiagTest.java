@@ -109,8 +109,7 @@ public class NavDiagTest {
         Method nc = DmTileEngine.class.getDeclaredMethod("nearestCandidates", GeoMath.Point.class, Set.class, boolean.class, double.class, int.class, RoutePreferences.class);
         nc.setAccessible(true);
         DmTileEngine.Route r = engine.route(o, d);
-        out.append("=== TAGS ").append(id).append(" metres=").append(r.metres).append(" nodes=").append(r.nodeIds.size()).append('
-');
+        out.append("=== TAGS ").append(id).append(" metres=").append(r.metres).append(" nodes=").append(r.nodeIds.size()).append('\n');
         long prevWay = -1; double run = 0;
         for (int i = 0; i < r.ways.size(); i++) {
             long w = r.ways.get(i);
@@ -127,9 +126,7 @@ public class NavDiagTest {
         out.append(String.format(Locale.ROOT, "   len=%.0f%n", run));
         for (int pass = 0; pass < 2; pass++) {
             List<?> l = (List<?>) nc.invoke(engine, pass == 0 ? o : d, null, pass == 0, Double.NaN, 16, RoutePreferences.NONE);
-            out.append(pass == 0 ? "-- start cands
-" : "-- end cands
-");
+            out.append(pass == 0 ? "-- start cands\n" : "-- end cands\n");
             for (int i = 0; i < l.size(); i++) {
                 DmTileEngine.Node n = node(l.get(i)); n.parse();
                 StringBuilder sb = new StringBuilder();
