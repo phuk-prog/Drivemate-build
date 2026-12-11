@@ -28,7 +28,14 @@ RUNGS = {
     2: {'box': (53.3995, -2.1735, 53.4175, -2.1435), 'pairs': 20, 'crow': (500, 2000)},     # about 2 x 2 km
     3: {'box': (53.3860, -2.1950, 53.4220, -2.1400), 'pairs': 30, 'crow': (1000, 4000)},    # about 4 x 3.7 km
     4: {'box': (53.3680, -2.2420, 53.4220, -2.1380), 'pairs': 50, 'crow': (2000, 7000)},    # the whole pack
+    # Baseline for the Navigation Excellence standard (11 Dec 2026, RTE-01: at least 1,000 distinct scenarios).
+    # Not a ladder step: it measures where DriveMate stands. Alternate pairs are 'development' (may be studied
+    # and used for fixes) and 'validation' (held back: never tune against them).
+    5: {'box': (53.3680, -2.2420, 53.4220, -2.1380), 'pairs': 1000, 'crow': (300, 9000), 'split': True},
 }
+# Standard targets reported for the baseline (RTE-01, spec 17): local route (up to 10 miles) P95 <= 500 ms.
+# Measured on the CI machine's JVM, not a phone: diagnostic only until repeated on the reference phone (spec 7).
+LOCAL_P95_MS = 500.0
 # Start and end points: interior vertices (not junctions) of ordinary drivable roads, so there is exactly one road
 # to snap to. Motorways and slip roads are left out as start or end points (they can still be driven on).
 POINT_HIGHWAYS = ('trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street')
@@ -253,8 +260,11 @@ def make_pairs(pts, rung, unreachable=()):
         if lo <= d < hi and (a, b) not in seen:
             seen.add((a, b))
             # set 'pack' so DriveMate's lab runner (NavLabRunnerTest) routes them.
-            out.append({'id': f'rung{rung}-{len(out):02d}', 'set': 'pack', 'band': f'rung{rung}',
-                        'o': list(a), 'd': list(b), 'crow_m': round(d)})
+            pair = {'id': f'rung{rung}-{len(out):02d}', 'set': 'pack', 'band': f'rung{rung}',
+                    'o': list(a), 'd': list(b), 'crow_m': round(d)}
+            if spec.get('split'):
+                pair['split'] = 'validation' if len(out) % 2 else 'development'
+            out.append(pair)
     if len(out) < spec['pairs']:
         raise SystemExit(f'rung {rung}: only {len(out)} pairs')
     return out
@@ -270,7 +280,8 @@ def load(directory):
         except (ValueError, UnicodeDecodeError):
             continue
         if isinstance(d, dict) and 'engine' in d and isinstance(d.get('rows'), list) and 'faults' not in d:
-            out[d['engine']] = {'version': d.get('version', ''), 'rows': {r['id']: r for r in d['rows']}}
+            out[d['engine']] = {'version': d.get('version', ''), 'rows': {r['id']: r for r in d['rows']},
+                                'cold_ms': d.get('cold_ms')}
     return out
 
 
@@ -467,11 +478,31 @@ def score(directory, rung):
                       'checks_pct': {k: round(100 * c / n, 1) if n else 0.0 for k, c in cat.items()},
                       'median_same_road': med('same_road'), 'median_len_ratio': med('len_ratio'),
                       'median_time_ratio': med('time_ratio'), 'median_ms': med('ms')}
+    for e, rows in results.items():
+        summary[e]['latency'] = latency([r['values'].get('ms') for r in rows if 'no route' not in ' '.join(r['fails'])])
+        summary[e]['cold_ms'] = data[e].get('cold_ms')
+        splits = sorted({p.get('split') for p in pairs if p.get('split')})
+        if splits:
+            by = {p['id']: p.get('split') for p in pairs}
+            summary[e]['split_pct'] = {sp: round(100 * sum(1 for r in rows if by.get(r['pair']) == sp and not r['fails'])
+                                                 / max(1, sum(1 for r in rows if by.get(r['pair']) == sp)), 1)
+                                       for sp in splits}
     dm = summary.get('drivemate')
     passed = bool(dm and dm['pairs'] and dm['pass_all'] == dm['pairs'])
     return {'rung': rung, 'rules_checked': bool(rules), 'box': RUNGS[rung]['box'], 'pairs': len(pairs), 'passed': passed,
             'next_rung': (rung + 1 if passed and rung + 1 in RUNGS else rung) if dm else rung,
             'summary': summary, 'results': results}
+
+
+def latency(values):
+    """Distribution of routing times in ms (spec 7): nearest-rank percentiles, all routed pairs kept."""
+    v = sorted(x for x in values if x is not None)
+    if not v:
+        return None
+    pct = lambda q: v[min(len(v) - 1, max(0, math.ceil(q / 100 * len(v)) - 1))]
+    return {'n': len(v), 'min': v[0], 'p50': pct(50), 'p90': pct(90), 'p95': pct(95), 'p99': pct(99), 'max': v[-1],
+            'mean': round(st.fmean(v), 2), 'sd': round(st.pstdev(v), 2) if len(v) > 1 else 0.0,
+            'local_p95_target_ms': LOCAL_P95_MS, 'local_p95_met': pct(95) <= LOCAL_P95_MS}
 
 
 def to_markdown(res):
@@ -486,6 +517,20 @@ def to_markdown(res):
         out.append(f"| {e} | **{s['score_pct']} %** ({s['pass_all']}/{s['pairs']}) | {c['found']} | {c['legal']} | {c['ends']} | "
                    f"{c['roads']} | {c['length']} | {c['time']} | {c['uturns']} | {c['service']} | {c['speed']} | "
                    f"{s['median_same_road']} | {s['median_len_ratio']} | {s['median_time_ratio']} | {s['median_ms']} |")
+    out += ['', '### Routing time (ms, routed pairs only; CI machine, not a phone)', '',
+            '| Engine | n | min | P50 | P90 | P95 | P99 | max | mean | sd | first route (cold) | P95 <= 500 ms |',
+            '|' + '---|' * 12]
+    for e, s in res['summary'].items():
+        L = s.get('latency')
+        if L:
+            out.append(f"| {e} | {L['n']} | {L['min']} | {L['p50']} | {L['p90']} | {L['p95']} | {L['p99']} | {L['max']} | "
+                       f"{L['mean']} | {L['sd']} | {s.get('cold_ms') if s.get('cold_ms') is not None else '-'} | "
+                       f"{'yes' if L['local_p95_met'] else 'NO'} |")
+    if any(s.get('split_pct') for s in res['summary'].values()):
+        out += ['', '| Engine | development pairs | validation pairs (held back) |', '|---|---|---|']
+        for e, s in res['summary'].items():
+            sp = s.get('split_pct', {})
+            out.append(f"| {e} | {sp.get('development', '-')} % | {sp.get('validation', '-')} % |")
     out += ['', 'Each engine is checked against the legal route the *other* reference engines agree on, so the '
                 'same rules rate them all.' + ('' if res.get('rules_checked') else ' Road rules were NOT checked '
                 '(no diagnose.json).'), '']

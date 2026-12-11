@@ -35,8 +35,13 @@ public class NavLabRunnerTest {
         for (int i = 0; i < pairs.length() && first == null; i++) {
             if ("pack".equals(pairs.getJSONObject(i).getString("set"))) first = pairs.getJSONObject(i);
         }
-        if (first != null) { // warm-up, not recorded
+        // Warm-up, not one of the rows. Its time is the first route after the pack is opened ("cold" for the
+        // standard's report; the JVM and file cache are not cold, so this is not a phone cold-start figure).
+        double coldMs = -1;
+        if (first != null) {
+            long t0 = System.nanoTime();
             try { engine.route(point(first.getJSONArray("o")), point(first.getJSONArray("d"))); } catch (Exception ignored) { }
+            coldMs = (System.nanoTime() - t0) / 1e6;
         }
 
         JSONArray rows = new JSONArray();
@@ -68,6 +73,7 @@ public class NavLabRunnerTest {
         }
         JSONObject out = new JSONObject().put("engine", "drivemate").put("version", "app 2.3.26 offline engine")
                 .put("pairs", rows.length()).put("ok", ok).put("rows", rows);
+        if (coldMs >= 0) out.put("cold_ms", Math.round(coldMs * 100) / 100.0);
         Files.write(Paths.get(outPath), out.toString().getBytes(StandardCharsets.UTF_8));
         System.out.println("drivemate: " + ok + "/" + rows.length() + " routes");
     }

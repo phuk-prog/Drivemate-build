@@ -185,5 +185,25 @@ class LadderTest(unittest.TestCase):
             self.assertTrue(53.365 <= s < n <= 53.425 and -2.245 <= w < e <= -2.135)
 
 
+
+class LatencyTest(unittest.TestCase):
+    def test_nearest_rank_percentiles_keep_slow_results(self):
+        L = ladder.latency(list(range(1, 101)) + [None])
+        self.assertEqual((L['n'], L['p50'], L['p95'], L['p99'], L['max']), (100, 50, 95, 99, 100))
+        self.assertTrue(L['local_p95_met'])
+        self.assertFalse(ladder.latency([10] * 94 + [600] * 6)['local_p95_met'])
+        self.assertIsNone(ladder.latency([None]))
+
+    def test_baseline_pairs_alternate_development_and_validation(self):
+        pts = [(53.40 + i * 0.001, -2.20 + (i % 7) * 0.003) for i in range(60)]
+        spec = dict(ladder.RUNGS[5])
+        try:
+            ladder.RUNGS[5] = dict(spec, pairs=20)
+            out = ladder.make_pairs(pts, 5)
+        finally:
+            ladder.RUNGS[5] = spec
+        self.assertEqual([p['split'] for p in out[:4]], ['development', 'validation', 'development', 'validation'])
+        self.assertEqual(len({p['id'] for p in out}), 20)
+
 if __name__ == '__main__':
     unittest.main()

@@ -21,8 +21,15 @@ Small, exact route checks that only grow when DriveMate gets everything right.
 | 2 | about 2 x 2 km | 20 | 0.5-2 km |
 | 3 | about 4 x 4 km | 30 | 1-4 km |
 | 4 | the whole pack | 50 | 2-7 km |
+| 5 | the whole pack: **baseline, not a step** | 1,000 | 0.3-9 km |
 
 A rung is passed at 100 %: every pair passes every check. Then run the next rung.
+
+Rung 5 is the routing baseline for the Navigation Excellence standard (owner, 11 Dec 2026; RTE-01 asks for at
+least 1,000 distinct scenarios). Same checks, plus the routing-time distribution (min, P50, P90, P95, P99, max,
+mean, sd; slow and failed routes kept) and the first route after the pack is opened. The time is measured on the CI
+machine's JVM, so it is diagnostic: approval needs the reference phone. Pairs alternate `development` and
+`validation`; validation pairs are held back and must never be used to tune the engine.
 
 ## Checks (per pair)
 | Check | Passes when |

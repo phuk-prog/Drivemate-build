@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       rung:
-        description: 'Rung (1 = about 1 km square, 2 = 2 km, 3 = 4 km, 4 = whole pack)'
+        description: 'Rung (1 = about 1 km square, 2 = 2 km, 3 = 4 km, 4 = whole pack, 5 = 1,000-pair baseline)'
         default: '1'
         required: true
 permissions:
@@ -14,7 +14,7 @@ permissions:
 jobs:
   ladder:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     env:
       RUNG: ${{ github.event.inputs.rung }}
     steps:
@@ -28,7 +28,7 @@ jobs:
       - name: Build DriveMate's Stockport pack exactly as the app build does
         run: |
           set -e
-          case "$RUNG" in 1|2|3|4) ;; *) echo "rung must be 1-4"; exit 1;; esac
+          case "$RUNG" in 1|2|3|4|5) ;; *) echo "rung must be 1-5"; exit 1;; esac
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
           python3 tools/fetch_pinned_map.py
           python3 tools/prepare_dmtiles_pilot.py
@@ -131,7 +131,7 @@ jobs:
           # Roads, turn restrictions and barriers only (small), so the diagnosis can be redone without a new run.
           osmium tags-filter data/clip.osm.pbf w/highway r/type=restriction n/barrier -o results/roads.osm.pbf --overwrite
           # The engines' rows in the log as well (gzip + base64), for sessions that cannot download artifacts.
-          echo "RESULTS_B64_BEGIN"; tar czf - -C results --exclude='*.md' . | base64 -w 0; echo; echo "RESULTS_B64_END"
+          echo "RESULTS_B64_BEGIN"; tar czf - -C results --exclude='*.md' . | base64 -w 1000000; echo; echo "RESULTS_B64_END"
       - name: Engine logs
         if: failure()
         run: |
