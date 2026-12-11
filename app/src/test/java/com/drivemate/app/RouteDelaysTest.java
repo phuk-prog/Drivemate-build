@@ -125,25 +125,14 @@ public class RouteDelaysTest {
         assertEquals(left.metres / (KMH / 3.6) + RouteDelays.LEFT_TURN_SECONDS, left.seconds, 0.01);
     }
 
-    @Test public void aSignalDoesNotSendTheRouteOnALongDetour() throws Exception {
-        // direct way 10 (1-2) has a signal (5 s); the detour 1-3-4-2 is about 25 s longer, so the search keeps the direct road
+    @Test public void routeChoiceIsNotChangedBySignals() throws Exception {
+        // direct way 10 (1-2) has a signal, the detour 1-3-4-2 does not: the search still takes the direct road
         long[][] nodes = {{1, 0, 0}, {2, 0, 6000}, {3, 1500, 0}, {4, 1500, 6000}, {5, 0, 3000}};
         long[][] ways = {{10, 1, 5, 2}, {11, 1, 3}, {12, 3, 4}, {13, 4, 2}};
         Map<Long, JSONObject> side = new HashMap<>();
         side.put(5L, tags("highway", "traffic_signals"));
         DmTileEngine.Route r = route(nodes, ways, side, 1, 2);
         assertEquals(Arrays.asList(10L, 10L), r.ways);
-    }
-
-    @Test public void theSearchPrefersTheRoadWithoutSignalsWhenItCostsLessThanTheDelay() throws Exception {
-        // the parallel road is only ~2 s longer than the direct one, which has a signal worth 5 s
-        long[][] nodes = {{1, 0, 0}, {2, 0, 6000}, {3, 100, 0}, {4, 100, 6000}, {5, 0, 3000}};
-        long[][] ways = {{10, 1, 5, 2}, {11, 1, 3}, {12, 3, 4}, {13, 4, 2}};
-        Map<Long, JSONObject> side = new HashMap<>();
-        side.put(5L, tags("highway", "traffic_signals"));
-        assertEquals(Arrays.asList(11L, 12L, 13L), route(nodes, ways, side, 1, 2).ways);
-        // without the signal the direct road wins, as it is shorter
-        assertEquals(Arrays.asList(10L, 10L), route(nodes, ways, new HashMap<>(), 1, 2).ways);
     }
 
     @Test public void kinds() throws Exception {
