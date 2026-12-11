@@ -1,4 +1,0 @@
-# One golden drive per line; each needs <name>.route.csv, <name>.fixes.csv and <name>.expect.properties
-m60-slip-road-synthetic
-sustained-parallel-offset
-clean-urban-drive

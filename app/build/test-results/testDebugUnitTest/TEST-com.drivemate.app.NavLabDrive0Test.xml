@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.drivemate.app.NavLabDrive0Test" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-11T08:01:50.347Z" hostname="MSI" time="0.255">
-  <properties/>
-  <testcase name="replayFixes" classname="com.drivemate.app.NavLabDrive0Test" time="0.247"/>
-  <system-out><![CDATA[drive0 drivemate replay written
-]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

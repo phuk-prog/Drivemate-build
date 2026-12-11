@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="drive_cyan">#07D6EB</color>
-    <color name="drive_navy">#0A273B</color>
-    <color name="drive_surface">#12394B</color>
-    <string name="app_name">DriveMate Map Zoom Test</string>
-</resources>
