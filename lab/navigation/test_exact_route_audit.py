@@ -1,0 +1,29 @@
+import unittest
+from exact_route_audit import audit_route
+class Policy:
+    @staticmethod
+    def no_entry(t):return "no" if t.get("access")=="no" else ""
+    @staticmethod
+    def bus_street(t):return ""
+    @staticmethod
+    def oneway_sign(t):return t.get("oneway",0)
+class SourceTest(unittest.TestCase):
+    def run_case(self,nodes,ways,source,barriers=None,restrictions=None):
+        return audit_route({"ok":True,"node_ids":nodes,"way_ids":ways,"edge_ids":list(range(len(ways)))},source,barriers or {},restrictions or [],[],Policy)
+    def test_direction(self):
+        s={10:{"nodes":[(1,0,0),(2,0,0)],"tags":{"oneway":1}}}
+        self.assertEqual(self.run_case([1,2],[10],s)["status"],"no_source_flag")
+        self.assertEqual(self.run_case([2,1],[10],s)["flags"][0]["kind"],"source_wrong_way")
+    def test_closed_and_barrier(self):
+        s={10:{"nodes":[(1,0,0),(2,0,0),(3,0,0)],"tags":{"access":"no"}}}
+        r=self.run_case([1,3],[10],s,{2:True})
+        self.assertEqual({x["kind"] for x in r["flags"]},{"source_access","source_barrier"})
+    def test_missing_or_ambiguous(self):
+        self.assertEqual(self.run_case([1,2],[10],{})["status"],"unresolved")
+        s={10:{"nodes":[(1,0,0),(2,0,0),(1,0,0)],"tags":{}}}
+        self.assertEqual(self.run_case([1,2],[10],s)["status"],"unresolved")
+    def test_banned_turn(self):
+        s={10:{"nodes":[(1,0,0),(2,0,0)],"tags":{}},11:{"nodes":[(2,0,0),(3,0,0)],"tags":{}}}
+        r=self.run_case([1,2,3],[10,11],s,restrictions=[{"from":10,"via":2,"to":11,"kind":"no_left_turn"}])
+        self.assertEqual(r["flags"][0]["kind"],"source_turn")
+if __name__=="__main__":unittest.main()

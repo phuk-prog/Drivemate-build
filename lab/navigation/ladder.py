@@ -28,6 +28,7 @@ RUNGS = {
     2: {'box': (53.3995, -2.1735, 53.4175, -2.1435), 'pairs': 20, 'crow': (500, 2000)},     # about 2 x 2 km
     3: {'box': (53.3860, -2.1950, 53.4220, -2.1400), 'pairs': 30, 'crow': (1000, 4000)},    # about 4 x 3.7 km
     4: {'box': (53.3680, -2.2420, 53.4220, -2.1380), 'pairs': 50, 'crow': (2000, 7000)},    # the whole pack
+    5: {'box': (53.3680, -2.2420, 53.4220, -2.1380), 'pairs': 1000, 'crow': (2000, 7000)},  # diagnostic only; not an acceptance promotion
 }
 # Start and end points: interior vertices (not junctions) of ordinary drivable roads, so there is exactly one road
 # to snap to. Motorways and slip roads are left out as start or end points (they can still be driven on).

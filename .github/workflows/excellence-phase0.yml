@@ -1,9 +1,6 @@
 name: Excellence Phase 0 checks
 on:
   pull_request:
-    paths:
-      - 'lab/excellence/**'
-      - '.github/workflows/excellence-phase0.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +14,10 @@ jobs:
         run: python3 -m unittest discover -s lab/excellence -p 'test_*.py' -v
       - name: Check target registry
         run: python3 lab/excellence/check_registry.py
+      - name: Test diagnostic evidence completeness and source-ID audit
+        run: |
+          python3 -m unittest discover -s lab/navigation -p 'test_route_evidence.py' -v
+          python3 -m unittest discover -s lab/navigation -p 'test_exact_route_audit.py' -v
   emulator-profile:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -50,3 +51,31 @@ jobs:
           path: phase0-profile/
           if-no-files-found: error
           retention-days: 30
+  audit-phase1-source:
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 9
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Independently verify and summarize source-screening artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/16574791095/zip" -o source-audit.zip
+          echo "edb1a928dcf7cfd018e9bf9059d69a8c0561177c8d9a7efa7295e042105ef49f  source-audit.zip" | sha256sum --check
+          python3 - <<'PY'
+          import collections,json,zipfile
+          with zipfile.ZipFile("source-audit.zip") as z:
+              assert z.read("commit.txt").decode().strip()=="702d291ba0f4753c18a9abe48bc1f794e81a0fc0"
+              audit=json.loads(z.read("extended/exact-source-audit.json"))
+              counts=collections.Counter()
+              for case,r in audit["cases"].items():
+                  for f in r["flags"]:print("SOURCE_FLAG",case,json.dumps(f,sort_keys=True))
+                  for f in r["unresolved"]:
+                      counts[f.get("reason","unspecified") if isinstance(f,dict) else f]+=1
+              print("UNRESOLVED_REASONS",json.dumps(counts,sort_keys=True))
+              print("AUDITED_SUMMARY",json.dumps(audit["counts"],sort_keys=True))
+          PY
