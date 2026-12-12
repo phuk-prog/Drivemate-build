@@ -43,3 +43,6 @@ Repeat run 48878162641 booted both emulators but version introspection invoked Q
 
 ## Module register (Phase 1 discovery)
 `modules.json` lists the 57 master-instruction modules plus 6 found in the code (voice search, drive recorder and sharing, free-drive, roadside hazards, problem reports, help), each with classes, tests, baseline evidence and status. It adds no targets: `phase0_targets` links each module to ids in `targets.json`. `python3 lab/excellence/module_register.py --check` fails if a link is unknown, a target is linked by no module, a module is Excellent without a linked target and standard evidence, or `MODULES.md` is stale. 15 modules have no Phase 0 target yet (listed in `MODULES.md`); they cannot be rated Excellent until targets for them are approved.
+
+## Protected checks after PR #9 — 2026-12-12
+After PR #9 merged, the excellence foundation checks and pinned routing diagnostic are configured to run on every pull request. These workflows enforce evidence collection; a green workflow does not mean product targets passed. The module register and the 49/50 rung-4 result remain unchanged.
