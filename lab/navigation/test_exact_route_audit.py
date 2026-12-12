@@ -49,6 +49,18 @@ class SourceTest(unittest.TestCase):
         illegal=self.run_case([1,2,3,5],[10,20,40],source,via=[restriction])
         self.assertEqual(illegal["flags"][0]["kind"],"source_turn")
 
+
+    def test_repeated_node_resolves_when_the_traced_edge_is_unique(self):
+        source={10:{"nodes":[(1,0,0),(2,0,0),(3,0,0),(2,0,0),(4,0,0)],"tags":{}}}
+        result=self.run_case([1,2],[10],source)
+        self.assertEqual(result["status"],"no_source_flag")
+
+    def test_non_adjacent_way_nodes_do_not_claim_source_edge(self):
+        source={10:{"nodes":[(1,0,0),(2,0,0),(3,0,0)],"tags":{}}}
+        result=self.run_case([1,3],[10],source)
+        self.assertEqual(result["status"],"unresolved")
+        self.assertEqual(result["unresolved"][0]["reason"],"source edge missing or ambiguous")
+
     def test_banned_turn(self):
         s={10:{"nodes":[(1,0,0),(2,0,0)],"tags":{}},11:{"nodes":[(2,0,0),(3,0,0)],"tags":{}}}
         r=self.run_case([1,2,3],[10,11],s,restrictions=[{"from":10,"via":2,"to":11,"kind":"no_left_turn"}])
