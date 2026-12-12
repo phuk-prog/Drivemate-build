@@ -129,7 +129,7 @@
       "aosp-api29",
       "aosp-api35"
     ],
-    "status": "gate_and_profiles_verified_product_matrix_pending",
+    "status": "foundation_complete_product_matrix_pending",
     "thresholds": "internal design budgets, not empirical competitor calibration"
   },
   "profile_acceptance": {
@@ -153,5 +153,24 @@
     },
     "scope": "Evidence gate and AOSP emulator profile setup only; app not installed or exercised",
     "product_matrix": "not_run"
+  },
+  "phase0_foundation": {
+    "status": "complete",
+    "scope": "benchmark foundation only; not product-level Excellence or release approval",
+    "evidence": [
+      "fail-closed evidence gate and target registry",
+      "always-run protected checks",
+      "separate AOSP API 29 and API 35 profile records",
+      "pinned 50-pair and expanded 1000-pair diagnostic with completeness/source-ID audits",
+      "63-module register linked to 41 features and 4 cross-cutting criteria"
+    ],
+    "deferred": [
+      "app installation and fixtures",
+      "bound product raw metric matrices",
+      "target calibration",
+      "targets for 15 unlinked modules",
+      "independent resolution of rung4-28",
+      "review of 2 potential bus-street flags and 121 unresolved source-audit cases"
+    ]
   }
 }
