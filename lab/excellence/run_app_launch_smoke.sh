@@ -8,7 +8,7 @@ adb shell svc wifi disable
 adb shell svc data disable
 
 set +e
-./gradlew --no-daemon :app:connectedDebugAndroidTest
+./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.drivemate.app.Phase0AppLaunchSmokeTest
 test_status=$?
 set -e
 
