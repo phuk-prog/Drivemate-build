@@ -37,12 +37,45 @@ def audit_route(row, ways, barriers, restrictions, via_restrictions, policy):
                     if r["to"]==w and nodes[i-1]==nodes[i+1]:flag("source_turn",k)
                 elif (k.startswith("no_") and r["to"]==w) or (k.startswith("only_") and r["to"]!=w):
                     flag("source_turn",k)
-    # Via-way restrictions need exact relation path expansion, not a geometry guess.
-    collapsed=[w for i,w in enumerate(ids) if not i or w!=ids[i-1]]
+    # Expand via-way relations against the traced, ordered way path and pinned source
+    # nodes. Seeing only "from + via" is not enough: a no_* restriction applies only
+    # when the route exits onto its "to" way, while an only_* restriction applies
+    # when it exits onto a different way.
+    runs=[]
+    for edge_i,wid in enumerate(ids):
+        if not runs or runs[-1]["way"]!=wid:
+            runs.append({"way":wid,"first":edge_i,"last":edge_i})
+        else:
+            runs[-1]["last"]=edge_i
     for r in via_restrictions:
         prefix=[r["from"]]+r["vias"]
-        if any(collapsed[i:i+len(prefix)]==prefix for i in range(len(collapsed)-len(prefix)+1)):
-            unknown.append({"relation":r["id"],"reason":"via-way relation requires independent case review"})
+        for start in range(len(runs)-len(prefix)+1):
+            path=runs[start:start+len(prefix)]
+            if [x["way"] for x in path]!=prefix:
+                continue
+            # Confirm every transition used by the relation is present in both
+            # ways in the pinned source snapshot before making a restriction claim.
+            connected=True
+            for left,right in zip(path,path[1:]):
+                junction=nodes[left["last"]+1]
+                left_way=ways.get(left["way"]);right_way=ways.get(right["way"])
+                if (not left_way or not right_way or
+                        junction not in {n[0] for n in left_way["nodes"]} or
+                        junction not in {n[0] for n in right_way["nodes"]}):
+                    connected=False
+                    break
+            if not connected:
+                unknown.append({"relation":r["id"],"reason":"via-way route transition not confirmed against pinned source"})
+                continue
+            outgoing_i=start+len(prefix)
+            if outgoing_i>=len(runs):
+                continue
+            outgoing=runs[outgoing_i]["way"]
+            kind=r.get("kind","")
+            if kind.startswith("no_") and outgoing==r["to"]:
+                flags.append({"edge":runs[outgoing_i]["first"],"way":outgoing,"kind":"source_turn","why":kind,"relation":r["id"]})
+            elif kind.startswith("only_") and outgoing!=r["to"]:
+                flags.append({"edge":runs[outgoing_i]["first"],"way":outgoing,"kind":"source_turn","why":kind,"relation":r["id"]})
     return {"status":"flagged" if flags else "unresolved" if unknown else "no_source_flag",
             "flags":flags,"unresolved":unknown}
 
