@@ -48,7 +48,8 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(legal["status"],"no_source_flag")
         illegal=self.run_case([1,2,3,5],[10,20,40],source,via=[restriction])
         self.assertEqual(illegal["flags"][0]["kind"],"source_turn")
-\n    def test_banned_turn(self):
+
+    def test_banned_turn(self):
         s={10:{"nodes":[(1,0,0),(2,0,0)],"tags":{}},11:{"nodes":[(2,0,0),(3,0,0)],"tags":{}}}
         r=self.run_case([1,2,3],[10,11],s,restrictions=[{"from":10,"via":2,"to":11,"kind":"no_left_turn"}])
         self.assertEqual(r["flags"][0]["kind"],"source_turn")
