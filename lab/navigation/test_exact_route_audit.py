@@ -8,8 +8,8 @@ class Policy:
     @staticmethod
     def oneway_sign(t):return t.get("oneway",0)
 class SourceTest(unittest.TestCase):
-    def run_case(self,nodes,ways,source,barriers=None,restrictions=None):
-        return audit_route({"ok":True,"node_ids":nodes,"way_ids":ways,"edge_ids":list(range(len(ways)))},source,barriers or {},restrictions or [],[],Policy)
+    def run_case(self,nodes,ways,source,barriers=None,restrictions=None,via=None):
+        return audit_route({"ok":True,"node_ids":nodes,"way_ids":ways,"edge_ids":list(range(len(ways)))},source,barriers or {},restrictions or [],via or [],Policy)
     def test_direction(self):
         s={10:{"nodes":[(1,0,0),(2,0,0)],"tags":{"oneway":1}}}
         self.assertEqual(self.run_case([1,2],[10],s)["status"],"no_source_flag")
@@ -22,7 +22,33 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(self.run_case([1,2],[10],{})["status"],"unresolved")
         s={10:{"nodes":[(1,0,0),(2,0,0),(1,0,0)],"tags":{}}}
         self.assertEqual(self.run_case([1,2],[10],s)["status"],"unresolved")
-    def test_banned_turn(self):
+
+    def test_via_way_no_restriction_requires_to_way(self):
+        source={
+            10:{"nodes":[(1,0,0),(2,0,0)],"tags":{}},
+            20:{"nodes":[(2,0,0),(3,0,0)],"tags":{}},
+            30:{"nodes":[(3,0,0),(4,0,0)],"tags":{}},
+            40:{"nodes":[(3,0,0),(5,0,0)],"tags":{}},
+        }
+        restriction={"id":7,"from":10,"vias":[20],"to":30,"kind":"no_straight_on"}
+        legal=self.run_case([1,2,3,5],[10,20,40],source,via=[restriction])
+        self.assertEqual(legal["status"],"no_source_flag")
+        illegal=self.run_case([1,2,3,4],[10,20,30],source,via=[restriction])
+        self.assertEqual(illegal["flags"][0]["kind"],"source_turn")
+
+    def test_via_way_only_restriction_checks_actual_exit(self):
+        source={
+            10:{"nodes":[(1,0,0),(2,0,0)],"tags":{}},
+            20:{"nodes":[(2,0,0),(3,0,0)],"tags":{}},
+            30:{"nodes":[(3,0,0),(4,0,0)],"tags":{}},
+            40:{"nodes":[(3,0,0),(5,0,0)],"tags":{}},
+        }
+        restriction={"id":8,"from":10,"vias":[20],"to":30,"kind":"only_straight_on"}
+        legal=self.run_case([1,2,3,4],[10,20,30],source,via=[restriction])
+        self.assertEqual(legal["status"],"no_source_flag")
+        illegal=self.run_case([1,2,3,5],[10,20,40],source,via=[restriction])
+        self.assertEqual(illegal["flags"][0]["kind"],"source_turn")
+\n    def test_banned_turn(self):
         s={10:{"nodes":[(1,0,0),(2,0,0)],"tags":{}},11:{"nodes":[(2,0,0),(3,0,0)],"tags":{}}}
         r=self.run_case([1,2,3],[10,11],s,restrictions=[{"from":10,"via":2,"to":11,"kind":"no_left_turn"}])
         self.assertEqual(r["flags"][0]["kind"],"source_turn")
