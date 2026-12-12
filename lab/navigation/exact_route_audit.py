@@ -15,11 +15,16 @@ def audit_route(row, ways, barriers, restrictions, via_restrictions, policy):
         if not way:
             unknown.append({"edge":i,"way":w,"reason":"way missing from pinned source"});continue
         source=[n[0] for n in way["nodes"]]
-        a=[k for k,n in enumerate(source) if n==nodes[i]]
-        b=[k for k,n in enumerate(source) if n==nodes[i+1]]
-        if len(a)!=1 or len(b)!=1 or a[0]==b[0]:
-            unknown.append({"edge":i,"way":w,"reason":"source endpoints missing or ambiguous"});continue
-        x,y=a[0],b[0];tags=way["tags"]
+        # The pinned compiler emits one graph edge per adjacent OSM way-node
+        # pair. Match that exact directed source edge; node membership alone
+        # can select the wrong branch when a way revisits a node.
+        matches=[(k,k+1) for k in range(len(source)-1)
+                 if source[k]==nodes[i] and source[k+1]==nodes[i+1]]
+        matches.extend((k+1,k) for k in range(len(source)-1)
+                       if source[k+1]==nodes[i] and source[k]==nodes[i+1])
+        if len(matches)!=1:
+            unknown.append({"edge":i,"way":w,"reason":"source edge missing or ambiguous"});continue
+        x,y=matches[0];tags=way["tags"]
         entry=policy.no_entry(tags);bus=policy.bus_street(tags);one=policy.oneway_sign(tags)
         def flag(kind,why):flags.append({"edge":i,"way":w,"kind":kind,"why":why})
         if entry:flag("source_access",entry)
@@ -96,7 +101,14 @@ def main():
     counts["geometry_flagged_without_source_flag"]=sum(bool(r["geometry_flags"]) and not r["flags"] for r in out.values())
     counts["geometry_flagged_and_source_flagged"]=sum(bool(r["geometry_flags"]) and bool(r["flags"]) for r in out.values())
     counts["any_unresolved"]=sum(bool(r["unresolved"]) for r in out.values())
-    (d/"exact-source-audit.json").write_text(json.dumps({"counts":counts,"cases":out},indent=2))
+    from collections import Counter
+    reasons=Counter()
+    for result in out.values():
+        for item in result["unresolved"]:
+            reason=item.get("reason","unspecified") if isinstance(item,dict) else str(item)
+            reasons[reason]+=1
+    (d/"exact-source-audit.json").write_text(json.dumps({"counts":counts,"unresolved_reasons":dict(sorted(reasons.items())),"cases":out},indent=2))
     print("EXACT_SOURCE_AUDIT",json.dumps(counts,sort_keys=True))
+    print("EXACT_SOURCE_UNRESOLVED_REASONS",json.dumps(dict(sorted(reasons.items())),sort_keys=True))
     print("Source tag screening only; unresolved or flagged cases must be reviewed.")
 if __name__=="__main__":main()
