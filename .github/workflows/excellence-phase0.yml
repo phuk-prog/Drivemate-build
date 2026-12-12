@@ -43,13 +43,24 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio
-          script: bash lab/excellence/check_emulator_profile.sh ${{ matrix.api }}
+          script: |
+            bash lab/excellence/check_emulator_profile.sh ${{ matrix.api }}
+            bash lab/excellence/run_app_launch_smoke.sh ${{ matrix.api }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: phase0-aosp-api${{ matrix.api }}-profile
           path: phase0-profile/
           if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: phase0-aosp-api${{ matrix.api }}-app-smoke
+          path: |
+            phase0-app-smoke/
+            app/build/outputs/androidTest-results/connected/
+          if-no-files-found: warn
           retention-days: 30
   audit-phase1-source:
     if: github.event_name == 'pull_request' && github.event.pull_request.number == 9
