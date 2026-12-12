@@ -45,12 +45,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio
           script: |
             bash lab/excellence/check_emulator_profile.sh ${{ matrix.api }}
-            mkdir -p phase0-app-smoke
-            echo "API ${{ matrix.api }}; radios disabled; app launch instrumentation only" > phase0-app-smoke/device-state.txt
-            adb shell svc wifi disable
-            adb shell svc data disable
-            ./gradlew --no-daemon :app:connectedDebugAndroidTest
-            echo "API ${{ matrix.api }} launcher activity opened and attached" > phase0-app-smoke/result.txt
+            bash lab/excellence/run_app_launch_smoke.sh ${{ matrix.api }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
