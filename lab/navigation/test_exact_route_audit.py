@@ -16,7 +16,7 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(self.run_case([2,1],[10],s)["flags"][0]["kind"],"source_wrong_way")
     def test_closed_and_barrier(self):
         s={10:{"nodes":[(1,0,0),(2,0,0),(3,0,0)],"tags":{"access":"no"}}}
-        r=self.run_case([1,3],[10],s,{2:True})
+        r=self.run_case([1,2,3],[10,10],s,{2:True})
         self.assertEqual({x["kind"] for x in r["flags"]},{"source_access","source_barrier"})
     def test_missing_or_ambiguous(self):
         self.assertEqual(self.run_case([1,2],[10],{})["status"],"unresolved")
@@ -48,6 +48,18 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(legal["status"],"no_source_flag")
         illegal=self.run_case([1,2,3,5],[10,20,40],source,via=[restriction])
         self.assertEqual(illegal["flags"][0]["kind"],"source_turn")
+
+
+    def test_repeated_node_resolves_when_the_traced_edge_is_unique(self):
+        source={10:{"nodes":[(1,0,0),(2,0,0),(3,0,0),(2,0,0),(4,0,0)],"tags":{}}}
+        result=self.run_case([1,2],[10],source)
+        self.assertEqual(result["status"],"no_source_flag")
+
+    def test_non_adjacent_way_nodes_do_not_claim_source_edge(self):
+        source={10:{"nodes":[(1,0,0),(2,0,0),(3,0,0)],"tags":{}}}
+        result=self.run_case([1,3],[10],source)
+        self.assertEqual(result["status"],"unresolved")
+        self.assertEqual(result["unresolved"][0]["reason"],"source edge missing or ambiguous")
 
     def test_banned_turn(self):
         s={10:{"nodes":[(1,0,0),(2,0,0)],"tags":{}},11:{"nodes":[(2,0,0),(3,0,0)],"tags":{}}}
