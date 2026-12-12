@@ -56,7 +56,9 @@ public class NavLabRunnerTest {
                     geometry.put(new JSONArray().put(Math.round(q.lat * 1e6) / 1e6).put(Math.round(q.lon * 1e6) / 1e6));
                 }
                 row.put("ok", true).put("error", "").put("ms", Math.round(ms * 100) / 100.0)
-                        .put("distance_m", r.metres).put("duration_s", r.seconds).put("geometry", geometry);
+                        .put("distance_m", r.metres).put("duration_s", r.seconds).put("geometry", geometry)
+                        .put("node_ids", new JSONArray(r.nodeIds)).put("way_ids", new JSONArray(r.ways))
+                        .put("edge_ids", new JSONArray(r.edgeIds));
                 ok++;
             } catch (Exception e) {
                 double ms = (System.nanoTime() - t) / 1e6;
