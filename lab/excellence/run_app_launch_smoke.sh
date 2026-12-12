@@ -13,9 +13,11 @@ test_status=$?
 set -e
 
 # Preserve the actual instrumentation failure in Actions logs and the uploaded artifact.
-if [ -d app/build/reports/androidTests/connected/debug ]; then
-  find app/build/reports/androidTests/connected/debug -type f -name '*.xml' -print -exec cat {} \;
-fi
+for results in app/build/outputs/androidTest-results/connected app/build/reports/androidTests/connected/debug; do
+  if [ -d "$results" ]; then
+    find "$results" -type f -name '*.xml' -print -exec cat {} \;
+  fi
+done
 if [ "$test_status" -ne 0 ]; then
   exit "$test_status"
 fi
